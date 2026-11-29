@@ -1,5 +1,7 @@
 # S2L for Tool Calling
 
+**New to the project?** The self-study guide follows one tool call from its reference answer to training, selection and evaluation. It explains what changed after each experiment, which suggestions the team tested, and how to check the results from a clean clone. [English tutorial](docs/experiment-tutorial.md) · [中文自学教程](docs/experiment-tutorial.zh-CN.md)
+
 ## Project materials
 
 - [Project report (PDF)](deliverables/report.pdf)
