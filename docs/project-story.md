@@ -2,47 +2,83 @@
 
 When the subset shrank to 400 examples, field-aware selection averaged 52.92% exact-call accuracy against 53.41% for uniform sampling (−0.49 percentage points, Holm-adjusted p = 0.564). At the larger matched token budget, full-pool sampling averaged 56.20% against 55.19% for the fixed random subset (+1.01 points, adjusted p = 0.094). Both comparisons reused the same 1,500 requests. Uniform sampling remains a low-cost default when a fixed subset is required.
 
-Ten-minute presentation for four speakers. Aim to finish at 9:30. Speaker assignments below are for rehearsal. Each person should describe their actual contribution when asked.
+The four speaking blocks finish at 9:40, leaving 20 seconds for transitions or an overrun. Each block corresponds to the slides in the [submission deck](../deliverables/presentation.pptx).
 
-## 1 · What makes a useful training example? (0:00–2:10, speaker 1)
+## Slide 1. Which tool calls should we train on?
 
-**Show** a request to set a reminder for 3 p.m. and a generated call containing the correct tool and the time `03:00`. Ask the audience to score the response before revealing the answer.
+**Yu Jing · 0:00–0:20**
 
-**Say:** “Would you trust this reminder? The model wrote valid JSON and chose the right tool, but it will wake you twelve hours early. Our evaluator gives that call zero credit. Now imagine choosing 1,000 training requests out of 4,000. A whole-answer average gives credit for every predictable token, even when the time is hard to predict. Could a small model select better training examples if we tracked the name and argument values separately? We expected this change to help the target model generate more correct calls.”
+Suppose we can afford to fine-tune on only a quarter of our training requests. Is it worth training a small model to choose that quarter? We tested the idea on tool calling, where a single incorrect argument can invalidate an otherwise well-formed answer.
 
-## 2 · What comes from S2L, and what did we change? (2:10–3:20, speaker 2)
+## Slide 2. One wrong value invalidates a tool call
 
-**Show** two example learning curves with similar final loss and different early histories. Label them illustrative. Then show one whole-answer curve per example for B and two field curves for C.
+**Yu Jing · 0:20–0:55**
 
-**Say:** “SmallToLarge measures how an example’s loss changes while a small proxy model learns. It clusters examples with similar trajectories and samples across clusters. We kept that idea and changed what the proxy measures. At each checkpoint we separately average the losses on the correct function name and on the correct argument values. Imagine a request with a familiar function and an unfamiliar date expression. Two field means can preserve a distinction that one average hides. Whether the distinction helps a larger model is an empirical question.” [S2L paper](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97fe251c25b6f99a2a23b330a75b11d4-Abstract-Conference.html)
+The user wants a reminder at three in the afternoon. The model picked the right tool and wrote valid syntax. Look at the highlighted time: 03:00 means three in the morning. The scorer correctly gives zero credit. In a token average, that mistake contributes alongside easy punctuation and field names. We hypothesized that keeping separate signals for the tool name and its argument values would select examples that help the target model avoid these mistakes.
 
-## 3 · How do we isolate the value of selection? (3:20–4:30, speaker 2)
+## Slide 3. Related work and the gap we target
 
-**Show** one pipeline: 4,000 Turnstile candidates → one 0.8B proxy → steps 0, 10, 30, 80, 250 → selectors → 1,000 examples per run → 2B LoRA fine-tuning. Label A uniform random, B five whole-answer features, C ten field features.
+**Yu Jing · 0:55–1:30**
 
-**Say:** “We trained the proxy once. At each checkpoint it saw the request and the correct answer prefix. One forward pass gave us token losses that we could average over different positions. Both trajectory selectors standardized their features, used ten clusters and distributed the 1,000 places as evenly as possible. The random baseline skipped the proxy. All target models learned the complete reference call with the same training objective and about three million nonpadding input tokens. C versus B asks whether the representation helps. C versus A asks whether it is worth computing at all. We scored generated calls on the same requests so each comparison is paired.” [Implementation and budgets](reproduce.md)
+The course method S2L tracks each example’s loss while a small proxy learns. It clusters those learning curves and samples across clusters. CRAIG and LESS use gradients to score or represent examples. The comparison we care about keeps S2L’s clustering fixed and changes the input to it. Chasing Random (NAACL 2025) and compute-constrained selection (ICLR 2025) motivated a simple baseline: if a selector consumes extra compute, it should show a reproducible gain over a uniform random draw. [S2L paper](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97fe251c25b6f99a2a23b330a75b11d4-Abstract-Conference.html)
 
-## 4 · Would our early result repeat? (4:30–6:00, speaker 3)
+## Slide 4. Four ways to choose training examples
 
-**Show** three numbers, one at a time: C minus B was +1.53 points on the original test with three seeds, +0.90 on that same test with five seeds, and +0.08 on new requests with the same five seeds. Then show the reserved-test scores: base 47.27%, A 55.19%, B 54.57%, C 54.65%.
+**Yu Jing · 1:30–2:30**
 
-**Say:** “The first three runs all favored separate fields. Had we stopped there, we might have recommended them. Adding two seeds weakened the result. We then used 1,500 previously unused request groups with the models and primary test fixed before opening. C beat B in two of five seeds. Across 7,500 paired answers C got six more right. The five-seed interval for the difference runs from −1.80 to +1.96 percentage points. The registered one-sided p-value was 0.456. Our experiment did not establish a repeatable improvement. It still allows modest gains or losses. In contrast, even random-subset fine-tuning improved on the untuned model by 7.92 points.” [Reserved-test figure and results](results.md)
+One 0.8B proxy trained on the 4,000-request pool. At steps zero, ten, thirty, eighty and 250, we ran each reference answer through the proxy and scored its tokens. Method B uses the mean loss across the entire answer at each checkpoint. C separates the name and value tokens, giving ten coordinates. B-prime pools those same tokens to isolate the masking decision. We standardize, cluster and take equal quotas. All target models train on the complete answer. By step ten most function names already have near-zero loss. Our question was whether the remaining value signal would transfer. Congqi will explain how we tested that.
 
-## 5 · Did the selector choose too many long arguments? (6:00–6:55, speaker 3)
+## Slide 5. Experimental setup
 
-**Show** the observed training-set means of 19.58 argument-value tokens for B and 15.37 for A in the initial analysis. Beside them put the new-test long-minus-short effect of −0.15 points, with its five-seed 95% interval [−1.00, +0.70].
+**Congqi Bai · 2:30–3:25**
 
-**Say:** “We could see a length bias in what the original selector picked. To test whether that explained the performance gap, we changed the sampling policy directly. We drew randomly within length bins, targeting means of roughly 12 or 24 argument-value tokens, then retrained at the same target-token budget. The long group trailed the short group by only 0.15 points on the new requests. Matching B’s length quotas in a random selector also produced accuracy close to uniform random. We can document the sampling bias. These controls leave its role in downstream accuracy unresolved.” [Sampling controls](results.md)
+We used single-call Turnstile requests and grouped near-duplicates before splitting. The first test contained 2,000 requests. The separate reserve contained 1,500 requests and stayed closed until the models and primary comparisons were fixed. Each comparison pairs the same selection and training seeds and uses the same test requests. Target input-token caps were matched within each budget: about three million at the 25% setting and 1.20 million at 10%. For exact-call accuracy we require one call, the right function and a complete match on the argument object. We also checked generalization with the official BFCL Live scorer. [Training and evaluation protocol](reproduce.md)
 
-## 6 · What should we do with the next GPU hour? (6:55–9:30, speaker 4)
+## Slide 6. The early advantage did not replicate
 
-Show the two five-seed comparisons on separate halves of the results slide. At the 400-example budget C scored 52.92% versus 53.41% for A. At the larger token budget the full sampling pool led the fixed random subset by 1.01 points. The ordinary seed interval narrowly excludes zero, but the two-test Holm-adjusted p-value is 0.094. Both follow-ups used previously examined requests.
+**Congqi Bai · 3:25–4:10**
 
-Close with two decisions. Use uniform sampling if a fixed subset is necessary. Under a token cap alone, include full-pool sampling as a baseline. For the next analysis, label copied versus transformed values without seeing predictions, check annotator agreement, then compare policies on identical requests. Validate any emerging subgroup result on fresh requests. [Full tables and uncertainty](results.md)
+The chart gives C minus B separately for each seed. On the original test, three paired runs showed a 1.53-point gain. Adding two seeds reduced it to 0.90. On the previously unopened requests, C gained six correct calls across 7,500 predictions. That is 0.08 percentage points. The paired-seed 95% interval spans −1.80 to +1.96 points, so modest gains and losses remain plausible. The larger initial advantage did not replicate. [Round 2 results](results.md)
+
+## Slide 7. Seven subset policies span less than one point
+
+**Congqi Bai · 4:10–4:50**
+
+The base model scored 47.27 percent. A random subset brought that to 55.19 percent. The seven policies drawing 1,000 examples spanned less than eight tenths of one point in their mean scores. Their small observed spread alone cannot establish equivalence across runs. The far-right full-pool bar was measured in the later follow-up on these same requests. Yuxuan will explain why retraining matters for interpreting these differences.
+
+## Slide 8. Why did three seeds look convincing?
+
+**Yuxuan Du · 4:50–5:40**
+
+The original request bootstrap kept the three trained model pairs fixed. It asked whether their advantage was likely to survive sampling a different set of questions. The seed interval asks a second question: how much would the difference move if we selected and trained again? On the original test, the request interval excluded zero even though the seed interval crossed it. Using our observed seed variation and the stated planning assumptions, about sixteen paired seeds would be needed to detect a one-point improvement. The estimate is uncertain because only five pairs informed it.
+
+## Slide 9. Masking, length and difficulty
+
+**Yuxuan Du · 5:40–6:30**
+
+B selected longer argument values than random draws in the first round. We used two controls: a random sampler matching B’s length profile, and samplers that targeted average lengths of twelve or twenty-four value tokens. The long-minus-short difference was minus 0.15 points. Difficulty matching gave minus 0.32 points versus random with an interval from minus 1.72 to plus 1.08. All five intervals here cross zero. These controls found selection biases in the training examples, but did not establish that those biases caused an accuracy change.
+
+## Slide 10. Smaller budget and the full pool
+
+**Yuxuan Du · 6:30–7:25**
+
+The first follow-up compared C with random selection using 400 examples and a shared 1.20-million-token cap. C averaged 52.92 percent versus 53.41 percent for random. For the second comparison, we let the model sample from all 4,000 requests at the same three-million-token cap as the 1,000-example random subset. Full pool improved the mean by 1.01 points. Four seed pairs favored it and one tied. Its adjusted p-value was 0.094, and these requests had already been examined. It is a lead for a fresh test. Chenyun will describe which mistakes remained. [Round 3 results](round3-plan.md)
+
+## Slide 11. What the proxy and the errors tell us
+
+**Chenyun Mo · 7:25–8:35**
+
+We compared the original predictions on identical reserve requests for A, B, C and full-pool training. The counts are requests exhibiting a given kind of error. A request can have several categories; the same 1,500 requests recur across seeds. In five runs, C had 289 predictions with missing argument keys and B had 183. For extra keys the counts were 234 and 312. In other words, C averaged 21.2 more missing-key cases and 15.6 fewer extra-key cases per seed. In total, C still got just six additional calls correct. This descriptive trade-off suggests where to inspect the outputs, and it gives a different picture from a claim that one selector fixes arguments. The name signal also saturated early and the proxy-difficulty control gave a wide interval. [Reserved-set error counts](../results/followup/reserve-error-types.json)
+
+## Slide 12. Takeaways and plan before Dec 11
+
+**Chenyun Mo · 8:35–9:40**
+
+For this single-call dataset and model pair, we found no reliable accuracy advantage of a trajectory selector over uniform sampling. Computing the shared proxy statistics took about 41 minutes. A random draw avoids that cost. A team free to sample from its entire pool should include that baseline as well. Before December eleven we plan to hide the policy labels and audit a sample of nested-key omissions against the request and tool schema. Where the schema specifies it, we will distinguish required and optional keys. We will use the TA discussion to prioritize the follow-up and document any changes in the report. The longer-term test is whether the full-pool result persists on fresh requests with another model family. Thank you.
 
 ## Rehearsal and individual defense
 
-The rubric assigns 15 points to idea and motivation, 10 to related work, 20 to methodology, 20 to experiments and interpretation, 15 to critical thinking and future directions, 5 to communication and 15 to Q&A. The rubric permits negative results and assigns grades individually. Reserve the last 25 seconds for handoffs or an overrun. Each member should be able to explain both comparisons, the training loss, the paired uncertainty, their own contribution and one limitation without a teammate answering first. If asked about early opening, explain that the date was amended publicly after inspecting the old test and external results and before seeing reserved outcomes. [Opening record](round2-opening-amendment.md)
+The rubric assigns 15 points to idea and motivation, 10 to related work, 20 to methodology, 20 to experiments and interpretation, 15 to critical thinking and future directions, 5 to communication and 15 to Q&A. The rubric permits negative results and assigns grades individually. Reserve the last 20 seconds for handoffs or an overrun. Each member should be able to explain both comparisons, the training loss, the paired uncertainty, their own contribution and one limitation without a teammate answering first. If asked about early opening, explain that the date was amended publicly after inspecting the old test and external results and before seeing reserved outcomes. [Opening record](round2-opening-amendment.md)
 
 ## Backup questions
 
