@@ -1,5 +1,18 @@
 # Does tracking tool names and argument values separately improve training-data selection?
 
+## Which argument errors changed on the reserved requests?
+
+The four training policies answered the same 1,500 requests at each of five paired seeds. The table counts predictions with at least one error of the indicated kind. A prediction can contain both a missing key and an extra key. For nested objects and arrays we check the complete path, so omitting `address.city` counts as a missing key even when the prediction supplies `address`.
+
+| Training policy | Entire call correct (out of 7,500) | Wrong value | Missing key | Extra key | Wrong function |
+|---|---:|---:|---:|---:|---:|
+| A · Uniform random subset | 4,139 | 2,893 | 256 | 272 | 109 |
+| B · Whole-answer trajectories | 4,093 | 2,939 | 183 | 312 | 129 |
+| C · Field trajectories | 4,099 | 2,957 | 289 | 234 | 97 |
+| Full pool, matched target tokens | 4,215 | 2,844 | 173 | 316 | 99 |
+
+Relative to B, C produced six more correct calls across all five runs. Per seed, C averaged 21.2 more predictions with missing keys and 15.6 fewer with extra keys. The paired 95% intervals were [−2.1, +44.5] and [−30.1, −1.1] requests, respectively. These exploratory intervals are unadjusted for multiple comparisons. Wrong values remained the most frequent error for every policy. [Counts by seed and paired intervals](../results/followup/reserve-error-types.json) · [Analysis code](../scripts/summarize_reserve_errors.py)
+
 ## Third round: seed sensitivity and budget controls
 
 We fixed 15 method-by-seed subsets of 400 examples each before training. Each 10% run stops on first crossing 1,202,092 input tokens. Four new full-pool runs also save the first crossing of 3,005,228 tokens. The archived seed-42 full-pool model first crossed the smaller threshold at step 50 (1,203,490 tokens), and that adapter was retained. The two primary comparisons use paired seeds and Holm correction. The 1,500 evaluation requests were already examined in Round 2, including the seed-42 full-pool comparison. [Registration and split hashes](../results/followup/round3-registration.json)

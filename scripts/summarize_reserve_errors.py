@@ -1,5 +1,7 @@
 """Error-type breakdown of existing reserved-test predictions (1,500 requests, seeds 42-46)."""
-import json, math, statistics as st
+import json
+import math
+import statistics as st
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,52 +24,71 @@ def classify(r):
         out.add("parse_or_count")
     elif r["reason"] == "function":
         out.add("function")
-    pred = {}
-    for c in r.get("parsed") or []:
-        pred.update(c.get("arguments") or {})
     for kind, keypath in r.get("argument_errors") or []:
         if kind == "value":
             out.add("wrong_value")
         elif kind == "type":
             out.add("type")
         elif kind == "key":
-            top = keypath[0] if keypath else None
-            out.add("extra_key" if top in pred else "missing_key")
+            # The scorer emits a key difference only after matching one function
+            # call and reaching an object present in both argument trees.
+            parent = r["parsed"][0]["arguments"]
+            for part in keypath[:-1]:
+                parent = parent[part]
+            out.add("extra_key" if keypath[-1] in parent else "missing_key")
     return out
 
 CATS = ["wrong_value", "missing_key", "extra_key", "type", "function", "parse_or_count"]
-data = {}
-for m in ["A", "B", "C", "Full"]:
-    for s in SEEDS:
-        rows = [json.loads(l) for l in open(path(m, s))]
-        assert len(rows) == 1500
-        rows.sort(key=lambda r: r["id"])
-        data[m, s] = rows
+METHODS = ["A", "B", "C", "Full"]
 
-def counts(m, s):
-    c = {k: 0 for k in CATS}
-    c["correct"] = sum(r["correct"] for r in data[m, s])
-    for r in data[m, s]:
-        for k in classify(r):
-            c[k] += 1
-    return c
 
-table = {m: {s: counts(m, s) for s in SEEDS} for m in ["A", "B", "C", "Full"]}
+def counts(rows):
+    result = {key: 0 for key in CATS}
+    result["correct"] = sum(row["correct"] for row in rows)
+    for row in rows:
+        for category in classify(row):
+            result[category] += 1
+    return result
 
-def contrast(left, right, cat):
-    d = [table[left][s][cat] - table[right][s][cat] for s in SEEDS]
-    m = st.mean(d); sd = st.stdev(d); h = T4 * sd / math.sqrt(5)
-    return {"per_seed": d, "mean": m, "ci95": [m - h, m + h]}
 
-res = {"totals": {m: {k: sum(table[m][s][k] for s in SEEDS) for k in ["correct"] + CATS} for m in table},
-       "per_seed": table,
-       "contrasts": {f"{l}-{r}": {c: contrast(l, r, c) for c in ["correct"] + CATS}
-                     for l, r in [("B", "A"), ("C", "A"), ("C", "B"), ("Full", "A")]}}
-# Of requests whose error is a wrong value, how often does at least one value appear verbatim in the request? (descriptive)
-out = ROOT / "results/followup/reserve-error-types.json"
-out.write_text(json.dumps(res, indent=1))
-print("totals over 5 seeds x 1,500 requests (requests with >=1 error of each type):")
-for m, v in res["totals"].items():
-    print(f"  {m:5s}", v)
-for name, c in res["contrasts"].items():
-    print(name, {k: (round(z['mean'], 1), [round(x, 1) for x in z['ci95']]) for k, z in c.items()})
+def contrast(table, left, right, category):
+    differences = [table[left][seed][category] - table[right][seed][category] for seed in SEEDS]
+    mean = st.mean(differences)
+    half_width = T4 * st.stdev(differences) / math.sqrt(len(SEEDS))
+    return {"per_seed": differences, "mean": mean, "ci95": [mean - half_width, mean + half_width]}
+
+
+def main(output=ROOT / "results/followup/reserve-error-types.json"):
+    table = {}
+    reserved_ids = None
+    for method in METHODS:
+        table[method] = {}
+        for seed in SEEDS:
+            source = path(method, seed)
+            with source.open() as stream:
+                rows = [json.loads(line) for line in stream]
+            ids = {row["id"] for row in rows}
+            if len(rows) != 1500 or len(ids) != 1500:
+                raise ValueError(f"Expected 1,500 unique reserved requests in {source}")
+            if reserved_ids is None:
+                reserved_ids = ids
+            elif ids != reserved_ids:
+                raise ValueError(f"Reserved request IDs do not match in {source}")
+            table[method][seed] = counts(rows)
+
+    categories = ["correct", *CATS]
+    totals = {method: {key: sum(run[key] for run in table[method].values()) for key in categories}
+              for method in METHODS}
+    contrasts = {f"{left}-{right}": {key: contrast(table, left, right, key) for key in categories}
+                 for left, right in [("B", "A"), ("C", "A"), ("C", "B"), ("Full", "A")]}
+    output.write_text(json.dumps({"totals": totals, "per_seed": table, "contrasts": contrasts}, indent=1))
+    print("Totals over five seeds and 1,500 requests (a request can have multiple error types):")
+    for method, values in totals.items():
+        print(f"  {method:5s}", values)
+    for name, values in contrasts.items():
+        print(name, {key: (round(row["mean"], 1), [round(x, 1) for x in row["ci95"]])
+                     for key, row in values.items()})
+
+
+if __name__ == "__main__":
+    main()
