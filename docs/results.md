@@ -1,5 +1,30 @@
 # Does tracking tool names and argument values separately improve training-data selection?
 
+## Choosing the tool and filling its arguments
+
+Consider a request for a 3 p.m. reminder. Calling `set_reminder` with `03:00` gets the tool right and the time wrong. We used the saved predictions to distinguish these outcomes. **Tool-selection accuracy** counts a request as correct when the frozen evaluator can parse exactly one call and its function name matches the reference. Every request stays in the denominator, including malformed outputs. **Complete-call accuracy** also requires all arguments to match under the same evaluator. Only complete-call accuracy was the preregistered primary outcome. An earlier function-calling study likewise reported separate scores for matching function names and for matching parameters, using F1 for those tasks. [Frozen evaluator](../scripts/evaluate_experiment.py) · [Round 2 registration](round2-preregistration.md) · [Abdelaziz et al., EMNLP Industry 2024, §5.2](https://aclanthology.org/2024.emnlp-industry.85/)
+
+With 1,000 training examples, each method answered the same 1,500 reserved requests at five seeds. Read each row from left to right. Subtracting the third column from the second gives the fourth.
+
+| How the training examples were chosen | Selected the right tool | Right tool, at least one argument error | Entire call correct |
+| --- | ---: | ---: | ---: |
+| A · Uniform random | 7,376 (98.35%) | 3,237 | 4,139 (55.19%) |
+| B · Whole-answer S2L | 7,351 (98.01%) | 3,258 | 4,093 (54.57%) |
+| C · Field-separated S2L | 7,388 (98.51%) | 3,289 | 4,099 (54.65%) |
+| Full pool, matched target tokens | 7,388 (98.51%) | 3,173 | 4,215 (56.20%) |
+
+**What did separating the fields buy?** C chose the right tool more often than B at each of the five seeds (9, 5, 13, 6 and 4 additional correct routes). Across runs C gained 37 correct routes. Its count of correctly routed outputs with incorrect arguments also rose by 31, leaving six more complete calls overall (+0.08 percentage points, preregistered one-sided paired *p* = 0.456). These are net differences across paired outputs. For a task that requires the complete reference call, random sampling scored highest of the three subset methods. The unadapted target got 709 of the 1,500 reserved requests right (47.27%). Fine-tuning helped with any of the three subsets.
+
+We then applied **the same tool-selection rule** to two other sets of archived predictions. Across the three settings the difference between C and B was positive on average. The differences from random were smaller and changed sign. All three checks are exploratory. The two 1,000-example comparisons share trained models, and the two reserved-set comparisons share evaluation requests.
+
+| Evaluation requests | Training subset | Random | Whole answer | Separate fields | Separate fields − whole answer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original 2,000, five seeds | 1,000 | 98.79% | 98.52% | 98.78% | +0.26 pp |
+| Reserved 1,500, five seeds | 1,000 | 98.35% | 98.01% | 98.51% | +0.49 pp |
+| Same reserved 1,500, five seeds | 400 | 97.97% | 97.93% | 98.12% | +0.19 pp |
+
+Differences use unrounded counts. [Counts for every seed](../results/followup/tool-selection.json) · [Recompute the scores from archived predictions](../scripts/summarize_tool_selection.py)
+
 ## Which argument errors changed on the reserved requests?
 
 The four training policies answered the same 1,500 requests at each of five paired seeds. The table counts predictions with at least one error of the indicated kind. A prediction can contain both a missing key and an extra key. For nested objects and arrays we check the complete path, so omitting `address.city` counts as a missing key even when the prediction supplies `address`.

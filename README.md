@@ -1,20 +1,22 @@
 # S2L for Tool Calling
 
-**New to the project?** The self-study guide follows one tool call from its reference answer to training, selection and evaluation. It explains what changed after each experiment, which suggestions the team tested, and how to check the results from a clean clone. [English tutorial](docs/experiment-tutorial.md) · [中文自学教程](docs/experiment-tutorial.zh-CN.md)
+A user asks for a reminder at 3 p.m. The model chooses the right tool, `set_reminder`, and supplies `03:00`. It understood what to do and still got the time wrong. Can we help a model learn both parts by changing which examples it sees during fine-tuning?
+
+We had 4,000 examples of requests paired with correct tool calls and a budget to train on 1,000. We compared three ways to choose them. **Uniform random sampling (A)** gives every example the same chance. **Whole-answer S2L (B)** uses a small model to group examples by how its loss on each complete answer changes during training, then samples from each group. **Field-separated S2L (C)** groups examples using two loss histories per answer, one for the function name and one for the argument values. All three methods fine-tune the same larger model on complete answers under the same target token budget.
+
+| What the target model got right | Random (A) | Whole answer (B) | Separate fields (C) |
+| --- | ---: | ---: | ---: |
+| Selected the right tool in exactly one parseable call | 98.35% | 98.01% | 98.51% |
+| Also supplied all the right arguments (preregistered primary outcome) | 55.19% | 54.57% | 54.65% |
+
+Each method answered the same 1,500 reserved requests at five seeds. In a **post-hoc** breakdown, C selected the right tool 37 more times than B across the 7,500 outputs, a gain of 0.49 percentage points. C also produced 31 more outputs with the right tool and incorrect arguments. That left **six more fully correct calls than B**, a gain of 0.08 points (preregistered one-sided paired *p* = 0.456). The untuned target got 47.27% of calls fully correct. Fine-tuning on the field-selected examples reached 54.65%, while a random subset reached 55.19% and avoided about 41 minutes of proxy training and scoring. [Scoring definitions and checks at both training budgets](docs/results.md#choosing-the-tool-and-filling-its-arguments)
 
 ## Project materials
 
-- [Project report (PDF)](deliverables/report.pdf)
-- [Presentation slides (editable PowerPoint)](deliverables/presentation.pptx)
 - [One-page project summary (PDF)](deliverables/summary.pdf)
-
-The [speaker notes and rehearsal guide](docs/project-story.md) accompany the slides. The [reserved-set error analysis](docs/results.md#which-argument-errors-changed-on-the-reserved-requests) gives the counts behind the report's comparison of missing keys, extra keys and incorrect argument values.
-
-When the subset shrank to 400 examples, field-aware selection averaged 52.92% exact-call accuracy against 53.41% for uniform sampling (−0.49 percentage points, Holm-adjusted p = 0.564). At the larger matched token budget, full-pool sampling averaged 56.20% against 55.19% for the fixed random subset (+1.01 points, adjusted p = 0.094). Both comparisons reused the same 1,500 requests. Uniform sampling remains a low-cost default when a fixed subset is required.
-
-Across five seeds on 1,500 reserved Turnstile single-call requests, complete-call accuracy averaged 55.19% for uniform random sampling (A), 54.57% for whole-answer trajectories (B), and 54.65% for field trajectories (C). C minus B averaged +0.08 percentage points (preregistered one-sided paired p = 0.456). The primary test did not reach the registered 0.05 threshold. [Full results](docs/results.md)
-
-Can a small language model select better fine-tuning examples by tracking which function to call and which arguments to supply? This repository contains the data preparation, training, exact-match evaluator and results for a controlled experiment with Qwen3.5 and Amazon Turnstile.
+- [Project report (PDF)](deliverables/report.pdf)
+- [Presentation slides (editable PowerPoint)](deliverables/presentation.pptx) · [Speaker notes and rehearsal guide](docs/project-story.md)
+- [Step-by-step tutorial in English](docs/experiment-tutorial.md) · [中文自学教程](docs/experiment-tutorial.zh-CN.md)
 
 ## Try it on your laptop
 

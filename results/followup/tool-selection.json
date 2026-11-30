@@ -1,0 +1,391 @@
+{
+  "status": "Exploratory diagnostic selected after inspecting results.",
+  "methods": {
+    "A": "Uniform random",
+    "B": "Whole-answer trajectories",
+    "C": "Field trajectories"
+  },
+  "definition": "Correct tool means exactly one parsed call with the reference function name. Count all requests in the denominator, including invalid outputs. The scorer records a correct tool as either correct or argument.",
+  "scorer": "scripts/evaluate_experiment.py (judge)",
+  "unit": "One output per request and joint selection/training seed. The two reserved panels share requests. The two 25% panels evaluate the same trained models.",
+  "panels": {
+    "legacy_25pct": {
+      "training_examples": 1000,
+      "unique_requests": 2000,
+      "by_seed": {
+        "42": {
+          "A": {
+            "predictions": 2000,
+            "correct_tool": 1981,
+            "complete_call": 1118,
+            "correct_tool_wrong_arguments": 863
+          },
+          "B": {
+            "predictions": 2000,
+            "correct_tool": 1973,
+            "complete_call": 1054,
+            "correct_tool_wrong_arguments": 919
+          },
+          "C": {
+            "predictions": 2000,
+            "correct_tool": 1977,
+            "complete_call": 1102,
+            "correct_tool_wrong_arguments": 875
+          }
+        },
+        "43": {
+          "A": {
+            "predictions": 2000,
+            "correct_tool": 1974,
+            "complete_call": 1129,
+            "correct_tool_wrong_arguments": 845
+          },
+          "B": {
+            "predictions": 2000,
+            "correct_tool": 1973,
+            "complete_call": 1091,
+            "correct_tool_wrong_arguments": 882
+          },
+          "C": {
+            "predictions": 2000,
+            "correct_tool": 1975,
+            "complete_call": 1112,
+            "correct_tool_wrong_arguments": 863
+          }
+        },
+        "44": {
+          "A": {
+            "predictions": 2000,
+            "correct_tool": 1972,
+            "complete_call": 1094,
+            "correct_tool_wrong_arguments": 878
+          },
+          "B": {
+            "predictions": 2000,
+            "correct_tool": 1963,
+            "complete_call": 1077,
+            "correct_tool_wrong_arguments": 886
+          },
+          "C": {
+            "predictions": 2000,
+            "correct_tool": 1975,
+            "complete_call": 1100,
+            "correct_tool_wrong_arguments": 875
+          }
+        },
+        "45": {
+          "A": {
+            "predictions": 2000,
+            "correct_tool": 1974,
+            "complete_call": 1089,
+            "correct_tool_wrong_arguments": 885
+          },
+          "B": {
+            "predictions": 2000,
+            "correct_tool": 1965,
+            "complete_call": 1082,
+            "correct_tool_wrong_arguments": 883
+          },
+          "C": {
+            "predictions": 2000,
+            "correct_tool": 1974,
+            "complete_call": 1090,
+            "correct_tool_wrong_arguments": 884
+          }
+        },
+        "46": {
+          "A": {
+            "predictions": 2000,
+            "correct_tool": 1978,
+            "complete_call": 1065,
+            "correct_tool_wrong_arguments": 913
+          },
+          "B": {
+            "predictions": 2000,
+            "correct_tool": 1978,
+            "complete_call": 1071,
+            "correct_tool_wrong_arguments": 907
+          },
+          "C": {
+            "predictions": 2000,
+            "correct_tool": 1977,
+            "complete_call": 1061,
+            "correct_tool_wrong_arguments": 916
+          }
+        }
+      },
+      "totals": {
+        "A": {
+          "predictions": 10000,
+          "correct_tool": 9879,
+          "complete_call": 5495,
+          "correct_tool_wrong_arguments": 4384
+        },
+        "B": {
+          "predictions": 10000,
+          "correct_tool": 9852,
+          "complete_call": 5375,
+          "correct_tool_wrong_arguments": 4477
+        },
+        "C": {
+          "predictions": 10000,
+          "correct_tool": 9878,
+          "complete_call": 5465,
+          "correct_tool_wrong_arguments": 4413
+        }
+      }
+    },
+    "reserved_25pct": {
+      "training_examples": 1000,
+      "unique_requests": 1500,
+      "by_seed": {
+        "42": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1478,
+            "complete_call": 815,
+            "correct_tool_wrong_arguments": 663
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1471,
+            "complete_call": 806,
+            "correct_tool_wrong_arguments": 665
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1480,
+            "complete_call": 828,
+            "correct_tool_wrong_arguments": 652
+          }
+        },
+        "43": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1478,
+            "complete_call": 849,
+            "correct_tool_wrong_arguments": 629
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1472,
+            "complete_call": 834,
+            "correct_tool_wrong_arguments": 638
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1477,
+            "complete_call": 817,
+            "correct_tool_wrong_arguments": 660
+          }
+        },
+        "44": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1472,
+            "complete_call": 818,
+            "correct_tool_wrong_arguments": 654
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1462,
+            "complete_call": 801,
+            "correct_tool_wrong_arguments": 661
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1475,
+            "complete_call": 830,
+            "correct_tool_wrong_arguments": 645
+          }
+        },
+        "45": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1475,
+            "complete_call": 829,
+            "correct_tool_wrong_arguments": 646
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1473,
+            "complete_call": 822,
+            "correct_tool_wrong_arguments": 651
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1479,
+            "complete_call": 814,
+            "correct_tool_wrong_arguments": 665
+          }
+        },
+        "46": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1473,
+            "complete_call": 828,
+            "correct_tool_wrong_arguments": 645
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1473,
+            "complete_call": 830,
+            "correct_tool_wrong_arguments": 643
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1477,
+            "complete_call": 810,
+            "correct_tool_wrong_arguments": 667
+          }
+        }
+      },
+      "totals": {
+        "A": {
+          "predictions": 7500,
+          "correct_tool": 7376,
+          "complete_call": 4139,
+          "correct_tool_wrong_arguments": 3237
+        },
+        "B": {
+          "predictions": 7500,
+          "correct_tool": 7351,
+          "complete_call": 4093,
+          "correct_tool_wrong_arguments": 3258
+        },
+        "C": {
+          "predictions": 7500,
+          "correct_tool": 7388,
+          "complete_call": 4099,
+          "correct_tool_wrong_arguments": 3289
+        }
+      }
+    },
+    "reserved_10pct": {
+      "training_examples": 400,
+      "unique_requests": 1500,
+      "by_seed": {
+        "42": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1468,
+            "complete_call": 801,
+            "correct_tool_wrong_arguments": 667
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1469,
+            "complete_call": 807,
+            "correct_tool_wrong_arguments": 662
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1469,
+            "complete_call": 796,
+            "correct_tool_wrong_arguments": 673
+          }
+        },
+        "43": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1465,
+            "complete_call": 801,
+            "correct_tool_wrong_arguments": 664
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1468,
+            "complete_call": 804,
+            "correct_tool_wrong_arguments": 664
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1472,
+            "complete_call": 800,
+            "correct_tool_wrong_arguments": 672
+          }
+        },
+        "44": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1466,
+            "complete_call": 776,
+            "correct_tool_wrong_arguments": 690
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1467,
+            "complete_call": 780,
+            "correct_tool_wrong_arguments": 687
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1477,
+            "complete_call": 808,
+            "correct_tool_wrong_arguments": 669
+          }
+        },
+        "45": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1476,
+            "complete_call": 817,
+            "correct_tool_wrong_arguments": 659
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1469,
+            "complete_call": 790,
+            "correct_tool_wrong_arguments": 679
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1470,
+            "complete_call": 783,
+            "correct_tool_wrong_arguments": 687
+          }
+        },
+        "46": {
+          "A": {
+            "predictions": 1500,
+            "correct_tool": 1473,
+            "complete_call": 811,
+            "correct_tool_wrong_arguments": 662
+          },
+          "B": {
+            "predictions": 1500,
+            "correct_tool": 1472,
+            "complete_call": 792,
+            "correct_tool_wrong_arguments": 680
+          },
+          "C": {
+            "predictions": 1500,
+            "correct_tool": 1471,
+            "complete_call": 782,
+            "correct_tool_wrong_arguments": 689
+          }
+        }
+      },
+      "totals": {
+        "A": {
+          "predictions": 7500,
+          "correct_tool": 7348,
+          "complete_call": 4006,
+          "correct_tool_wrong_arguments": 3342
+        },
+        "B": {
+          "predictions": 7500,
+          "correct_tool": 7345,
+          "complete_call": 3973,
+          "correct_tool_wrong_arguments": 3372
+        },
+        "C": {
+          "predictions": 7500,
+          "correct_tool": 7359,
+          "complete_call": 3969,
+          "correct_tool_wrong_arguments": 3390
+        }
+      }
+    }
+  }
+}

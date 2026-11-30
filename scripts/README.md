@@ -27,6 +27,7 @@ For a new checkout, start with the [project quickstart](../README.md). The table
 | How did the proxy's losses evolve? | [Proxy dynamics figure](../s2l_tool_calling/analysis/plot_proxy_dynamics.py) |
 | How much time did it take to reach each development accuracy? | [Training and selection cost](../s2l_tool_calling/analysis/summarize_dev_cost.py) |
 | How do the trained arms compare on the internal test? | [Held-out score and effect plot](../s2l_tool_calling/analysis/plot_course_results.py) |
+| How often did each model call the right tool, and how often did it also supply the right arguments? | [Check the three archived evaluation settings](summarize_tool_selection.py) · [Per-seed counts](../results/followup/tool-selection.json) |
 | Which fields or output representations contributed to errors? | [Field diagnostics](field_diagnostics.py) and [representation diagnostics](representation_diagnostics.py) |
 
 Importable data and analysis programs live under [s2l_tool_calling](../s2l_tool_calling/). For example, `python -m s2l_tool_calling.analysis.plot_course_results --help` prints the inputs needed to redraw the internal test results. The earlier commands such as `python scripts/plot_course_results.py` call the same implementation. The experiment controllers, scoring programs and ms-swift callbacks retain their original source paths because the run manifests record those files' hashes.
