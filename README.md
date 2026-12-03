@@ -63,7 +63,7 @@ Points 2–5 come from analyses we designed after seeing the main result. They e
 
 ## Project materials
 
-- [One-page summary (PDF)](deliverables/summary.pdf) · [Report (PDF)](deliverables/report.pdf) · [Slides (PDF)](deliverables/presentation.pdf) · [Slides (PowerPoint, with speaker notes)](deliverables/presentation.pptx)
+- [One-page summary (PDF)](deliverables/summary.pdf) · [Report (PDF)](deliverables/report.pdf) · [Slides (PDF)](deliverables/s2l_tool_calling_presentation.pdf) · [Slides (PowerPoint, with speaker notes)](deliverables/s2l_tool_calling_presentation.pptx)
 - [Study guide in Chinese (中文学习手册)](docs/tutorial.md): the whole project from one example to the final conclusion, plus a rehearsal guide for the presentation.
 - [Detailed results](docs/results.md) · [Experiment log](docs/experiment-log.md)
 
