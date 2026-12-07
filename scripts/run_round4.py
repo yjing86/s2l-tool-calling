@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 
 from round2_holdout import task_args
+from round4_prompts import preparation_protocol, verify_cache
 from verify_tool_call_loss import swift_row
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,15 +44,17 @@ def log(msg):
     print(msg, flush=True)
 
 
-def prepare_fresh(a, reg):
+def prepare_fresh(a, reg, protocol):
     final = a.out / "prompts-v3"
-    if not (final / "prompts.jsonl").is_file():
+    if final.exists():
+        verify_cache(final, a.inputs / "v3/test.jsonl", reg["test_sha256"]["v3"], protocol)
+    else:
         tmp = Path(tempfile.mkdtemp(prefix="prompts-v3-", dir=a.out / "attempts"))
         cmd = task_args(a.inputs / "v3/test.jsonl", a.model, tmp, template_args=a.inputs / "args.json")
         with (tmp / "console.log").open("w") as f:
             subprocess.run([str(a.train_python), *cmd], stdout=f, stderr=subprocess.STDOUT, check=True)
+        verify_cache(tmp, a.inputs / "v3/test.jsonl", reg["test_sha256"]["v3"], protocol)
         tmp.rename(final)
-    assert len(rows(final / "prompts.jsonl")) == 576
     log("Verified prompts v3")
     return final / "prompts.jsonl"
 
@@ -124,12 +127,25 @@ def freeze(a, name, panel):
     log(f"Frozen {name}: {sha(p)}")
 
 
+def primary_generation_order():
+    # Finish the preregistered five-seed Cf-A contrast before the secondary
+    # comparisons. Historical A (and B, C and full25) already have v2 predictions.
+    schedule = []
+    for method in ("Cf", "A", "Af", "B", "C", "full25"):
+        for seed in range(42, 47):
+            for split in (("v3", "v2") if method in ("Cf", "Af") else ("v3",)):
+                schedule.append((f"s{seed}-{method}", split))
+    return [*schedule, ("base", "v3")]
+
+
 def run(a):
     reg = json.loads((ROOT / "results/followup/round4-registration.json").read_text())
     assert sha(a.inputs / "train.jsonl") == reg["pool_sha256"]
-    assert sha(a.inputs / "v2/test.jsonl") == reg["test_sha256"]["v2"]
     assert sha(a.inputs / "v3/test.jsonl") == reg["test_sha256"]["v3"]
-    assert sha(a.inputs / "v2/prompts.jsonl") == reg["v2_prompts_sha256"]
+    protocol = preparation_protocol(a.inputs / "v2", a.model)
+    verify_cache(a.inputs / "v2", a.inputs / "v2/test.jsonl", reg["test_sha256"]["v2"],
+                 protocol, expected_prompts=reg["v2_prompts_sha256"])
+    log("Verified archived prompts v2")
     for d in ("attempts", "training", "predictions"):
         (a.out / d).mkdir(parents=True, exist_ok=True)
     legacy = {}
@@ -140,18 +156,16 @@ def run(a):
         d = a.inputs / "legacy" / tag
         assert sha(d / "adapter_model.safetensors") == want, tag
         legacy[tag] = str(d)
-    v3p = prepare_fresh(a, reg)
+    v3p = prepare_fresh(a, reg, protocol)
     sets = {"v2": (a.inputs / "v2/test.jsonl", a.inputs / "v2/prompts.jsonl", 1500),
             "v3": (a.inputs / "v3/test.jsonl", v3p, 576)}
     panel = {f"s{s}-{m}": fit(a, s, m, reg) for s, m in PRIMARY}
     freeze(a, "primary", panel)
     if a.train_only:
         return
-    for tag, rec in panel.items():
-        for split in ("v3", "v2"):
-            generate(a, tag, rec["adapter"], split, *sets[split])
-    for tag, path in legacy.items():
-        generate(a, tag, path, "v3", *sets["v3"])
+    adapters = {**legacy, **{tag: rec["adapter"] for tag, rec in panel.items()}}
+    for tag, split in primary_generation_order():
+        generate(a, tag, adapters[tag], split, *sets[split])
     if not a.dose:
         return
     dose = {f"s{s}-{m}": fit(a, s, m, reg) for s, m in DOSE}

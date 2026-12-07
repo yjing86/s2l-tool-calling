@@ -1,8 +1,10 @@
 """Round 4 paired inference and freeze checks on synthetic data."""
 
+from contextlib import ExitStack
 from importlib.util import find_spec
 import json
 from pathlib import Path
+import os
 import sys
 import tempfile
 import unittest
@@ -70,6 +72,100 @@ class AnalysisTests(unittest.TestCase):
                 )
             differences.append(100 * (rates[0] - rates[1]))
         np.testing.assert_allclose(bounds, np.percentile(differences, [2.5, 97.5]))
+
+    def test_primary_only_matches_full_and_refuses_missing_seed_or_panel(self):
+        import numpy as np
+        import summarize_round4 as study
+
+        # Model audits have their own tests. This fixture exercises the real split,
+        # endpoint, pairing and statistical dispatch without storing any model output.
+        methods = ("A", "B", "C", "full25", "Af", "Cf")
+        refs = {
+            split: {f"{split}/{i}": {"group_id": f"{split}/{i % 3}"} for i in range(n)}
+            for split, n in (("v2", 1500), ("v3", 576))
+        }
+        def make_scores(tag, n):
+            seed, method = (42, "A") if tag == "base" else (int(tag[1:3]), tag[4:])
+            return ((np.arange(n) + seed) % 100 < (9 + seed + methods.index(method))).astype(int)
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as fixtures:
+            root = Path(tmp)
+            freeze = root / "freeze-primary.json"
+            freeze.touch()
+            os.utime(freeze, (1, 1))
+            primary_tags = [f"s{s}-{m}" for s in study.SEEDS for m in study.PRIMARY_METHODS]
+            legacy = {f"s{s}-{m}": "sha" for s in study.SEEDS for m in methods[:4]}
+            subsets = {tag: dict(sha256="sha", noisy=1, clean_hard=1) for tag in primary_tags}
+            reg = dict(subsets=subsets, legacy_adapters={**legacy, "base": None},
+                       test_sha256={"v2": "sha", "v3": "sha"}, v2_prompts_sha256="sha")
+
+            def read_json(path):
+                records = {
+                    "round4-registration.json": reg,
+                    "round2-holdout-freeze.json": {"private_freeze_sha256": "sha"},
+                    "summary.json": {"subsets": {k: v.copy() for k, v in subsets.items()}},
+                }
+                return records.get(path.name, {})
+
+            def training_records(run, reg, stage, seeds, methods, selected=None):
+                return {
+                    tag: {"adapter_sha256": {}} for tag in primary_tags
+                    if selected is None or tag[4:] in selected
+                }
+
+            def old_batch(method, seed, r2, r3):
+                tag = f"s{seed}-{method}"
+                return root / "historical" / tag, "sha", int(make_scores(tag, 1500).sum())
+
+            def read_scores(folder, rows, frozen, prompts, tag, weights, *, accuracy_only):
+                scores = make_scores(tag, len(rows))
+                return scores[:, None] if accuracy_only else np.column_stack(
+                    (scores, scores, np.ones(len(rows), dtype=int))
+                )
+
+            def add_batch(split, tag):
+                folder = root / "predictions" / split / tag
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "metrics.json").touch()
+
+            fixtures.enter_context(patch.object(study, "read", side_effect=read_json))
+            fixtures.enter_context(patch.object(study, "fingerprint", return_value="sha"))
+            fixtures.enter_context(patch.object(study, "verify_preparation", return_value="sha"))
+            fixtures.enter_context(patch.object(study, "checkpoint_records", side_effect=training_records))
+            fixtures.enter_context(patch.object(study, "historical", side_effect=old_batch))
+            fixtures.enter_context(patch.object(study, "read_scores", side_effect=read_scores))
+            fixtures.enter_context(patch.object(study, "indexed", side_effect=lambda p:
+                refs[p.parent.name] if p.name == "test.jsonl" else range(1000)))
+            fixtures.enter_context(patch.dict(sys.modules, {"select_round4": unittest.mock.Mock(
+                strict_noise=lambda row: False)}))
+
+            for seed in study.SEEDS:
+                for split, method in (("v2", "Cf"), ("v3", "Cf"), ("v3", "A")):
+                    add_batch(split, f"s{seed}-{method}")
+            missing = root / "predictions/v3/s46-Cf/metrics.json"
+            missing.unlink()
+            with self.assertRaises(FileNotFoundError):
+                study.summarize(root, primary_only=True)
+            missing.touch()
+            primary = study.summarize(root, primary_only=True)
+            self.assertEqual(primary["status"], "PRIMARY-ONLY")
+            self.assertEqual(set(primary["panels"]), {"combined"})
+            self.assertEqual(len(primary["prediction_sha256"]), 20)
+            self.assertEqual(primary["panels"]["combined"]["n_requests"], 2076)
+            self.assertEqual(primary["panels"]["combined"]["contrasts"]["Cf-A"]["df"], 4)
+            with self.assertRaises(FileNotFoundError):
+                study.summarize(root)
+            for seed in study.SEEDS:
+                add_batch("v2", f"s{seed}-Af")
+                for method in methods:
+                    add_batch("v3", f"s{seed}-{method}")
+            add_batch("v3", "base")
+            combined = study.summarize(root)["panels"]["combined"]
+            expected = combined["contrasts"]["Cf-A"].copy()
+            del expected["copy_rate_difference_pp"]
+            self.assertEqual(primary["panels"]["combined"]["contrasts"]["Cf-A"], expected)
+            for method, metrics in primary["panels"]["combined"]["methods"].items():
+                self.assertEqual(metrics, {k: combined["methods"][method][k] for k in metrics})
 
     def test_checkpoint_requires_first_budget_crossing_and_frozen_weights(self):
         from evaluate_experiment import fingerprint

@@ -1,7 +1,9 @@
 """Check the Round 4 archives, regrade predictions and report registered contrasts.
 
 Requires the local Round 2/3 prediction archives and the Round 4 inputs, selection,
-and downloaded output. Use --dose only when the optional nine fits finished.
+and downloaded output. --primary-only audits the preregistered Cf versus A
+comparison once all five paired models have answered both complete test sets.
+Use --dose only when the optional nine fits finished.
 """
 
 import argparse
@@ -72,12 +74,14 @@ def paired_stats(differences, test=False):
     return result
 
 
-def checkpoint_records(run, reg, stage, seeds, methods):
+def checkpoint_records(run, reg, stage, seeds, methods, selected=None):
     path = run / f"freeze-{stage}.json"
     panel = read(path)
     check(set(panel) == {f"s{s}-{m}" for s in seeds for m in methods}, f"Incomplete {stage} freeze")
     result = {}
     for tag, rec in panel.items():
+        if selected is not None and tag.split("-", 1)[1] not in selected:
+            continue
         directory = run / "training" / tag
         train = read(directory / "run.json")
         done = read(directory / "completed.json")
@@ -128,12 +132,14 @@ def historical(model, seed, r2, r3):
     return OLD / tag, r2["provenance"]["predictions_sha256"][tag], r2["endpoints"][tag]["correct"]
 
 
-def read_scores(folder, refs, frozen, prompt_sha, tag, weights):
+def read_scores(folder, refs, frozen, prompt_sha, tag, weights, *, accuracy_only=False):
     # The historical checker verifies the model/config/prompt hashes, generation
     # protocol, IDs, per-output verdicts and complete histogram against raw text.
     correct = audit_predictions(
         folder, {"id": tag, "adapter_sha256": weights}, frozen, prompt_sha, refs
     )
+    if accuracy_only:
+        return np.asarray([[int(correct[key])] for key in sorted(refs)])
     data = indexed(folder / "predictions.jsonl")
     matrix = []
     for key in sorted(refs):
@@ -189,46 +195,56 @@ def copy_intervals(scores, groups, pairs):
     ]
 
 
-def analyze(models, groups, mask, pairs):
+def analyze(models, groups, mask, pairs, *, accuracy_only=False):
     scores = {m: np.stack(rows)[:, mask, :] for m, rows in models.items()}
-    results, copy_rates = {}, {}
-    for method, matrix in scores.items():
-        correct, copied, strings = matrix.sum(axis=1).T
-        check(np.all(strings > 0), f"No eligible predicted strings for {method}")
-        copy_rates[method] = 100 * copied / strings
-        results[method] = dict(
-            correct_by_seed=correct.tolist(),
+    results = {
+        method: dict(
+            correct_by_seed=matrix[:, :, 0].sum(axis=1).tolist(),
             accuracy_pct=float(100 * matrix[:, :, 0].mean()),
-            copied_by_seed=copied.tolist(),
-            strings_by_seed=strings.tolist(),
-            copy_pct_by_seed=copy_rates[method].tolist(),
-            mean_copy_pct=float(copy_rates[method].mean()),
         )
+        for method, matrix in scores.items()
+    }
     effects, columns = {}, []
     for left, right in pairs:
         delta = 100 * (scores[left][:, :, 0] - scores[right][:, :, 0])
         label = f"{left}-{right}"
-        record = paired_stats(delta.mean(axis=1), test=label == "Cf-A")
-        record["copy_rate_difference_pp"] = paired_stats(copy_rates[left] - copy_rates[right])
-        effects[label] = record
+        effects[label] = paired_stats(delta.mean(axis=1), test=label == "Cf-A")
         columns.append(delta.mean(axis=0))
     selected_groups = np.array(groups)[mask]
     intervals = _bootstrap(np.column_stack(columns), selected_groups)
-    copy_bounds = copy_intervals(scores, selected_groups, pairs)
     for j, label in enumerate(effects):
         effects[label]["request_group_ci95"] = intervals[:2, j].tolist()
-        effects[label]["copy_rate_difference_pp"]["request_group_ci95"] = copy_bounds[j]
+
+    if not accuracy_only:
+        copy_rates = {}
+        for method, matrix in scores.items():
+            copied, strings = matrix[:, :, 1:].sum(axis=1).T
+            check(np.all(strings > 0), f"No eligible predicted strings for {method}")
+            copy_rates[method] = 100 * copied / strings
+            results[method].update(
+                copied_by_seed=copied.tolist(),
+                strings_by_seed=strings.tolist(),
+                copy_pct_by_seed=copy_rates[method].tolist(),
+                mean_copy_pct=float(copy_rates[method].mean()),
+            )
+        copy_bounds = copy_intervals(scores, selected_groups, pairs)
+        for (left, right), bounds in zip(pairs, copy_bounds):
+            rec = paired_stats(copy_rates[left] - copy_rates[right])
+            rec["request_group_ci95"] = bounds
+            effects[f"{left}-{right}"]["copy_rate_difference_pp"] = rec
     return dict(n_requests=int(mask.sum()), methods=results, contrasts=effects)
 
 
-def summarize(run, dose=False):
+def summarize(run, dose=False, *, primary_only=False):
     # Import only for full replay. The selector also loads archived pool trajectories.
-    from select_round4 import strict_noise
+    check(not (dose and primary_only), "--dose and --primary-only are mutually exclusive")
+    if not primary_only:
+        from select_round4 import strict_noise
 
     reg_file = PUBLIC / "round4-registration.json"
     reg = read(reg_file)
     r2 = read(PUBLIC / "round2-holdout.json")
-    r3 = read(PUBLIC / "round3-results.json")
+    r3 = None if primary_only else read(PUBLIC / "round3-results.json")
     old_freeze = OLD.parent / "freeze.json"
     check(
         fingerprint(old_freeze)
@@ -236,8 +252,11 @@ def summarize(run, dose=False):
         "Historical freeze mismatch",
     )
     old = read(old_freeze)
-    composition = read(R4 / "selection/summary.json")["subsets"]
-    check(composition == reg["subsets"], "Selection counts differ from registration")
+    if primary_only:
+        composition = {f"s{s}-Cf": reg["subsets"][f"s{s}-Cf"].copy() for s in SEEDS}
+    else:
+        composition = read(R4 / "selection/summary.json")["subsets"]
+        check(composition == reg["subsets"], "Selection counts differ from registration")
     for tag, record in composition.items():
         seed, method = tag.split("-")
         path = R4 / "inputs/selection" / seed[1:] / f"{method}.jsonl"
@@ -249,13 +268,17 @@ def summarize(run, dose=False):
             noisy_pct=100 * record["noisy"] / n,
             clean_hard_pct=100 * record["clean_hard"] / n,
         )
-    new = checkpoint_records(run, reg, "primary", SEEDS, PRIMARY_METHODS)
+    new = checkpoint_records(
+        run, reg, "primary", SEEDS, PRIMARY_METHODS, selected={"Cf"} if primary_only else None
+    )
     freezes = {"primary": fingerprint(run / "freeze-primary.json")}
     if dose:
         new.update(checkpoint_records(run, reg, "dose", DOSE_SEEDS, DOSE_METHODS))
         freezes["dose"] = fingerprint(run / "freeze-dose.json")
     weights = {tag: rec["adapter_sha256"] for tag, rec in new.items()}
     for tag, expected in reg["legacy_adapters"].items():
+        if primary_only and not tag.endswith("-A"):
+            continue
         weights[tag] = {}
         if expected:
             folder = R4 / "inputs/legacy" / tag
@@ -268,6 +291,8 @@ def summarize(run, dose=False):
                 f"Wrong archived adapter: {tag}",
             )
     methods = ["A", "B", "C", "full25", *PRIMARY_METHODS] + (list(DOSE_METHODS) if dose else [])
+    if primary_only:
+        methods = ["A", "Cf"]
     raw, groups, clean, hashes, request_ids = {}, {}, {}, {}, {}
     for split, n in [("v2", 1500), ("v3", 576)]:
         test = R4 / "inputs" / split / "test.jsonl"
@@ -276,7 +301,8 @@ def summarize(run, dose=False):
         check(len(refs) == n, f"Incorrect {split} size")
         request_ids[split] = set(refs)
         groups[split] = [refs[k]["group_id"] for k in sorted(refs)]
-        clean[split] = [not strict_noise(refs[k]) for k in sorted(refs)]
+        if not primary_only:
+            clean[split] = [not strict_noise(refs[k]) for k in sorted(refs)]
         frozen = dict(old, reserve_sha256=reg["test_sha256"][split])
         prompt_sha = (
             reg["v2_prompts_sha256"]
@@ -284,7 +310,7 @@ def summarize(run, dose=False):
             else verify_preparation(run / "prompts-v3", frozen, refs)
         )
         raw[split] = {method: [] for method in methods}
-        for method in methods + (["base"] if split == "v3" else []):
+        for method in methods + (["base"] if split == "v3" and not primary_only else []):
             seeds = DOSE_SEEDS if method in DOSE_METHODS else SEEDS
             for seed in [None] if method == "base" else seeds:
                 tag = "base" if seed is None else f"s{seed}-{method}"
@@ -304,7 +330,9 @@ def summarize(run, dose=False):
                 sha = fingerprint(folder / "predictions.jsonl")
                 if archive:
                     check(sha == published_hash, f"Archived prediction hash differs: {tag}")
-                matrix = read_scores(folder, refs, frozen, prompt_sha, tag, weights[tag])
+                matrix = read_scores(
+                    folder, refs, frozen, prompt_sha, tag, weights[tag], accuracy_only=primary_only
+                )
                 if archive:
                     check(
                         int(matrix[:, 0].sum()) == published_count,
@@ -325,7 +353,6 @@ def summarize(run, dose=False):
         prediction_sha256=hashes,
         training=new,
         dose_included=dose,
-        v3_base_correct=base,
         subsets=composition,
         primary="combined/Cf-A",
         secondary="Fresh and clean-subset reruns are secondary. Dose contrasts are descriptive.",
@@ -334,16 +361,25 @@ def summarize(run, dose=False):
         bootstrap=dict(group="group_id", draws=BOOTSTRAP_DRAWS, seed=BOOTSTRAP_SEED),
         panels={},
     )
+    if primary_only:
+        output.update(status="PRIMARY-ONLY", secondary="Pending; no secondary outcomes reported.")
+    else:
+        output["v3_base_correct"] = base
+    pairs = [("Cf", "A")] if primary_only else PAIRS + (DOSE if dose else [])
     for name, splits in [("combined", ["v2", "v3"]), ("fresh", ["v3"])]:
+        if primary_only and name == "fresh":
+            continue
         models = {
             m: [np.concatenate(parts) for parts in zip(*(raw[k][m] for k in splits))]
             for m in methods
         }
         labels = sum((groups[k] for k in splits), [])
-        valid = np.array(sum((clean[k] for k in splits), []))
-        for suffix, mask in [("", np.ones(len(labels), dtype=bool)), ("_clean", valid)]:
+        masks = [("", np.ones(len(labels), dtype=bool))]
+        if not primary_only:
+            masks.append(("_clean", np.array(sum((clean[k] for k in splits), []))))
+        for suffix, mask in masks:
             output["panels"][name + suffix] = analyze(
-                models, labels, mask, PAIRS + (DOSE if dose else [])
+                models, labels, mask, pairs, accuracy_only=primary_only,
             )
     return output
 
@@ -351,11 +387,19 @@ def summarize(run, dose=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=R4 / "output")
-    parser.add_argument("--out", type=Path, default=PUBLIC / "round4-results.json")
-    parser.add_argument("--dose", action="store_true")
+    parser.add_argument("--out", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--primary-only", action="store_true", help="Publish only the complete combined Cf-A comparison"
+    )
+    mode.add_argument("--dose", action="store_true")
     args = parser.parse_args()
-    public = summarize(args.run, args.dose)
-    args.out.write_text(json.dumps(public, indent=2, allow_nan=False) + "\n")
+    full_output = PUBLIC / "round4-results.json"
+    target = args.out or (PUBLIC / "round4-primary-only.json" if args.primary_only else full_output)
+    if args.primary_only and target.resolve() == full_output.resolve():
+        parser.error("Primary-only results must use a separate output file.")
+    public = summarize(args.run, args.dose, primary_only=args.primary_only)
+    target.write_text(json.dumps(public, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

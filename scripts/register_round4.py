@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import shutil
 
+from round4_prompts import preparation_protocol, verify_cache
+
 ROOT = Path(__file__).resolve().parents[1]
 L = ROOT / "local"
 R3 = L / "followup/round3/stage/inputs"
@@ -35,14 +37,18 @@ def legacy_paths():
 
 
 def main():
+    protocol = preparation_protocol(R3)
+    archive = json.loads((R3 / "holdout-provenance.json").read_text())
+    verify_cache(R3, R3 / "test.jsonl", archive["reserve_sha256"], protocol,
+                 expected_prompts=archive["prompts_sha256"])
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "v2").mkdir(parents=True)
     (OUT / "v3").mkdir()
     for name in ("train.jsonl", "reference-run.json"):
         shutil.copy2(R3 / name, OUT / name)
-    shutil.copy2(R3 / "test.jsonl", OUT / "v2/test.jsonl")
-    shutil.copy2(R3 / "prompts.jsonl", OUT / "v2/prompts.jsonl")
+    for name in ("test.jsonl", "prompts.jsonl", "prepare.json"):
+        shutil.copy2(R3 / name, OUT / "v2" / name)
     shutil.copy2(L / "followup/holdout-v3/test.jsonl", OUT / "v3/test.jsonl")
     shutil.copy2(L / "runpod/repo/local/runs/target-smoke/args.json", OUT / "args.json")
     shutil.copytree(SEL, OUT / "selection")
@@ -84,7 +90,12 @@ def main():
         "limits": "Five seeds detect roughly a two-point difference; v2 has been opened before; noise rule is narrow",
     }
     path = ROOT / "results/followup/round4-registration.json"
-    path.write_text(json.dumps(reg, indent=2) + "\n")
+    encoded = (json.dumps(reg, indent=2) + "\n").encode()
+    if path.exists():
+        if path.read_bytes() != encoded:
+            raise ValueError("Rebuilt inputs differ from the published Round 4 registration")
+    else:
+        path.write_bytes(encoded)
     print(path, sha(path))
 
 
