@@ -65,7 +65,7 @@ S2L does what it promises and picks twice as many genuinely hard examples. But i
 
 The registered test of Cf over A was not significant (+0.81 points, two-sided *p* = 0.105). The filter itself accounts for that difference: Af beat A by 0.79 points (95% seed interval +0.15 to +1.43, ahead on all five seeds), and clustering after filtering added 0.02 points. On the 576 new requests alone, the filter's gain (+0.52) was too small to separate from zero. [Round 4 results](docs/results.md#round-4-testing-the-loss-filter)
 
-We designed the selection audit after seeing the Round 2 results, and registered Round 4 before training any of its models. [Report, section 7](deliverables/report.pdf) · [Analysis scripts](claude/)
+We designed the selection audit after seeing the Round 2 results, and registered Round 4 before training any of its models. [Report, section 6.2](deliverables/report.pdf) · [Analysis scripts](claude/)
 
 ## Project materials
 
