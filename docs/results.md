@@ -1,5 +1,15 @@
 # Does tracking tool names and argument values separately improve training-data selection?
 
+The project ran in four rounds. Sections below run from the latest analysis back to the first experiments.
+
+| Round | Requests | Main result |
+| --- | --- | --- |
+| 1. Three seeds | 2,000 original test | C beat B by 1.53 points but trailed random A by 0.45. |
+| 2. Five seeds, preregistered | 1,500 reserved | C minus B +0.08 points (*p* = 0.456); A 55.19%, B 54.57%, C 54.65%. |
+| 3. 10% budget and full pool | Same 1,500 | At 10%, C trailed A by 0.49; full pool at matched tokens led A by 1.01 (Holm *p* = 0.094). |
+| Post hoc audit | Selected subsets | S2L picked twice the hard examples and two to three times the fabricated references. |
+| 4. Loss filter | 1,500 + 576 fresh | Filtering added 0.79 points to random sampling; clustering after filtering added 0.02. |
+
 ## Why the selectors did not help: what they selected (post hoc)
 
 This section was added after all preregistered tests. It uses no new training. It inspects the selected subsets and relates them to the existing models.
@@ -23,9 +33,35 @@ At 400 examples the noisy shares are 4.0%, 13.7% and 9.2% for A, B and C.
 
 **Link to the trained models.** Across the 25 reserve endpoints of A, B, C, E2 and E2b, a subset's noisy share correlates with how often the model's string arguments appear verbatim in the request (r = −0.72, permutation p < 0.001). The correlation treats models as independent. With accuracy the correlation is weaker (r = −0.34, p = 0.09). On the verbatim measure the order A > C > B repeats in three evaluations: the reserve, the original test, and the 400-example models. C − B is +0.73, +0.61 and +0.64 points.
 
-**Simulated fix.** The CPU simulation first reproduces every archived A/B/C subset exactly, then changes one rule. Proportional quotas remove the excess noise but also the hard-example advantage, because they amount to stratified random sampling. Dropping the 10% of candidates with the highest final proxy loss removes 93 of the 182 noisy candidates without using labels. Round 4 subsequently trained both filtered policies across five seeds. [Checkpoint freeze and evaluation log](experiment-log.md#round-4-checkpoint-freeze-and-inference-restart-december-7-utc)
+**Simulated fix.** The CPU simulation first reproduces every archived A/B/C subset exactly, then changes one rule. Proportional quotas remove the excess noise but also the hard-example advantage, because they amount to stratified random sampling. Dropping the 10% of candidates with the highest final proxy loss removes 93 of the 182 noisy candidates without using labels. [Round 4](#round-4-testing-the-loss-filter) tested this filter on trained models.
 
 [Audit and simulation scripts](../claude/) · [Figures](figures/selection-composition.png), [cluster quota](figures/cluster-quota.png)
+
+## Round 4: testing the loss filter
+
+Round 4 was registered before any training. It drops the 10% of candidates with the highest step-250 whole-answer proxy loss, then selects 1,000 examples from the remaining 3,600 either uniformly (Af) or with field-separated S2L (Cf). A is the unfiltered random arm from Round 2. All arms use seeds 42–46 and the 3,005,228-token budget. Each model answered 2,076 requests: the 1,500 reserved requests from earlier rounds and the 576 eligible request groups that no split had used. [Registration](../results/followup/round4-registration.json)
+
+| Training selection | Combined (2,076) | Fresh (576) | Combined, clean references (1,998) | Copied strings |
+| --- | ---: | ---: | ---: | ---: |
+| Uniform random (A) | 55.19% | 55.21% | 57.13% | 74.86% |
+| Drop high-loss examples, then sample randomly (Af) | 55.98% | 55.73% | 58.00% | 75.68% |
+| Drop high-loss examples, then cluster field trajectories (Cf) | 56.00% | 55.49% | 57.94% | 75.18% |
+
+Entries are means over five seeds. The first three columns are complete-call accuracy; the last is the share of predicted top-level strings that appear in the request.
+
+| Contrast (points) | Combined, 95% seed interval | Combined, request-group interval | Fresh, 95% seed interval |
+| --- | --- | --- | --- |
+| Cf − A (primary) | +0.81 [−0.27, +1.89] | [+0.02, +1.61] | +0.28 [−1.00, +1.56] |
+| Af − A | +0.79 [+0.15, +1.43] | [+0.12, +1.46] | +0.52 [−0.30, +1.34] |
+| Cf − Af | +0.02 [−0.74, +0.78] | [−0.72, +0.76] | −0.24 [−1.06, +0.57] |
+
+**Primary test.** Cf minus A was +1.40, +0.39, +1.35, +1.45 and −0.53 points at seeds 42–46. The two-sided paired t test gave *p* = 0.105 (4 degrees of freedom), and the equivalence test at ±1 point gave *p* = 0.324. The registered test therefore neither establishes a gain nor rules out a gain of about a point. [Primary audit](../results/followup/round4-primary-only.json)
+
+**Filter versus clustering.** Filtering alone raised random sampling by 0.79 points and was ahead on all five seeds. Clustering the filtered pool by field trajectories added 0.02 points. Excluding test requests whose own reference is flagged as noisy gave the same ordering (Af minus A +0.87, seed interval +0.22 to +1.52). On the 576 fresh requests, both intervals include zero. These are registered secondary contrasts without multiplicity adjustment.
+
+**Composition.** Af contained 2.4% flagged references and Cf 4.0%, against 4.1% for A. The filter also removed hard examples: Af had 15.6% clean hard examples against A's 22.7%, Cf 33.6%. Af covered 596 distinct functions on average and Cf 549. Copy rates moved by less than a point; Cf copied 0.50 points less than Af (seed interval −0.99 to −0.01).
+
+**Not run.** B, C, the matched-token full pool and the base model were not evaluated on the fresh requests (16 batches), and the optional noise-dose arms were not trained. The 25 new batches (23,640 predictions) were hash-verified before the GPU was released. [Filter-control results](../results/followup/round4-filter-controls.json) · [Run log](experiment-log.md#round-4-completed-december-8-utc)
 
 ## Choosing the tool and filling its arguments
 
@@ -97,9 +133,9 @@ Nineteen new fits produced 24 newly evaluated configurations including the archi
 | full10-A10 | +1.87, +0.80, +1.73, -0.87, +0.93 | +0.89 | [-0.46, +2.25] | [+0.11, +1.73] | — |
 | (C10-A10)-(C25-A25) | -1.20, +2.07, +1.33, -1.27, -0.73 | +0.04 | [-1.89, +1.97] | [-1.13, +1.20] | — |
 
-**full25-A25** — positive mean effect, inconclusive after Holm adjustment.
+**full25-A25**: positive mean effect, inconclusive after Holm adjustment.
 
-**C10-A10** — negative mean effect, inconclusive after Holm adjustment.
+**C10-A10**: negative mean effect, inconclusive after Holm adjustment.
 
 The two main tests use two-sided paired t tests. Secondary contrasts are descriptive. The two budget policies change both subset size and training tokens, so their interaction compares those joint policies.
 
@@ -444,21 +480,3 @@ In the training pool, 927 candidates exceeded 21 value tokens. B selected 304, 3
 For tools seen only in A's selected training set, A had 29 net additional correct calls over C across three passes on the same test. For tools seen only in C's set, C had 26 net additional correct calls over A. These are exploratory comparisons. [Coverage and discordant calls](../results/followup/p02-ac-disagreement.csv)
 
 How far does C’s 1.53-point advantage over B generalize? With the three trained pairs held fixed, the 95% request-group interval is +0.60 to +2.48. Holding the 2,000 test requests fixed and using the three observed seed differences instead gives a 95% t interval of −0.34 to +3.40 (two degrees of freedom). The second estimate is sensitive to the small number of seeds. The follow-up controls repeated the pooled-field comparison and changed the length or function composition of the selected data. We separately reserved 1,500 unused requests for a prospective method evaluation. [All seed-sensitivity contrasts](../results/followup/p05-intervals.csv) · [Follow-up design](improvement-plan.md)
-
-## Round 4 primary comparison
-
-Across five paired training seeds and 2,076 requests per model, filtered field selection (Cf) achieved 56.00% complete-call accuracy and uniform random sampling (A) achieved 55.19%. The paired mean difference was +0.81 percentage points (95% seed interval -0.27 to +1.89, two-sided paired *p* = 0.105). Cf scored higher on four of the five seeds. The registered test left superiority unresolved, and the equivalence test at a ±1-point margin was also inconclusive (*p* = 0.324). Of the requests, 1,500 had appeared in earlier evaluation rounds and 576 were new. This comparison estimates the combined effect of filtering and field-based selection. [Verified estimates, per-seed counts and prediction fingerprints](../results/followup/round4-primary-only.json)
-
-### Filtering and clustering controls
-
-Each of five paired seeds evaluated the same 2,076 requests. Only the 576 requests in the fresh column were new in Round 4. The other 1,500 had appeared in earlier evaluations. Each entry is the mean percentage of requests with a fully correct call.
-
-| Training selection | Combined accuracy | Fresh accuracy |
-| --- | ---: | ---: |
-| Uniform random (A) | 55.19% | 55.21% |
-| Drop high-loss examples, then sample randomly (Af) | 55.98% | 55.73% |
-| Drop high-loss examples, then cluster field trajectories (Cf) | 56.00% | 55.49% |
-
-Filtering improved the random sample by +0.79 percentage points (95% paired seed interval +0.15 to +1.43). Adding field clustering after filtering changed accuracy by +0.02 points (-0.74 to +0.78). This secondary comparison suggests that filtering accounts for most of the observed gain in this study. On the fresh requests alone, Af minus A was +0.52 points (-0.30 to +1.34). The intervals for the primary test and the fresh-only control still allow zero.
-
-We archived 25 newly generated evaluation batches for A, Af and Cf. We combined them with five earlier A batches. All 23,640 new predictions and the configuration, metrics and prediction files for each new batch were copied and hash-verified before releasing the GPU. The remaining 16 planned batches and the optional noise-dose experiment were outside the final funded run. [Verified accuracy, string-copy rates, clean-subset results and intervals](../results/followup/round4-filter-controls.json)

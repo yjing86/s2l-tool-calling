@@ -4,7 +4,7 @@ Suppose you have 4,000 tool-calling requests and can fine-tune a model on 1,000.
 
 The four sections below link to the authors' papers and explain which experimental comparisons each paper motivated. Consult the published figures and equations for the original definitions and numerical results.
 
-## 01 · SmallToLarge — what does it look like when a model learns an example?
+## 01 · SmallToLarge: What does it look like when a model learns an example?
 
 **Yu Yang, Siddhartha Mishra, Jeffrey Chiang and Baharan Mirzasoleiman, NeurIPS 2024.** Start with Algorithm 1, then Figure 4 and Tables 1–2, Figures 8–9, and Appendix B.3.
 
@@ -33,7 +33,7 @@ Figure 8 studies trajectory length. Figure 9 fixes the length at four and varies
 
 A model can choose the right tool and repeatedly fill in the wrong date. Averaging over many formatting tokens can obscure difficulty on that date. Group B in this project keeps the whole-answer trajectory. Group C keeps separate trajectories for the function name and argument values. A C advantage over B would show that changing the representation produced a more useful subset under these conditions. The B′ control pools exactly the same field tokens into one mean. Comparing C with B′ helps distinguish the effect of retaining separate field signals from the effect of excluding syntax and other tokens. [NeurIPS conference paper](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97fe251c25b6f99a2a23b330a75b11d4-Abstract-Conference.html)
 
-## 02 · Compute-Constrained Data Selection — when does selection pay for itself?
+## 02 · Compute-Constrained Data Selection: When does selection pay for itself?
 
 **Junjie Oscar Yin and Alexander M. Rush, ICLR 2025.** Read the cost breakdown in Table 1, the experimental settings in Table 2, the two budgets in Figure 5, and the break-even analysis in the appendix.
 
@@ -62,7 +62,7 @@ Record proxy training, five scoring passes over the full pool and target trainin
 
 An equal-time experiment could let the random baseline spend its savings on additional training from the full pool. Such an experiment needs the number of distinct examples that baseline actually sees. A development-accuracy curve against cumulative GPU time can mark the equal-training-token and equal-total-time checkpoints where both were measured. C could lead at the former and be caught by A at the latter. [ICLR conference paper](https://proceedings.iclr.cc/paper_files/paper/2025/hash/5acb720a361eecb34ee62d356859d246-Abstract-Conference.html)
 
-## 03 · ToolACE-R — how hard is a request for the model answering it?
+## 03 · ToolACE-R: How hard is a request for the model answering it?
 
 **Xingshan Zeng and colleagues, AAAI 2026.** Read the training and inference halves of Figure 1, Equations 2–5, then Tables 3–6.
 
@@ -86,7 +86,7 @@ Table 6 holds the target at 8B. Using the target itself for selection gives 86.3
 
 ToolACE-R observes what the model writes during free generation. Our proxy sees the correct answer prefix and scores the next reference tokens in specific fields. The right date may be easy to predict given the correct prefix, while the model might choose the wrong tool when generating freely and never reach the date field. This is why our endpoint evaluates the larger model's freely generated, complete calls. [Authors' paper and equations](https://arxiv.org/html/2504.01400v2)
 
-## 04 · Chasing Random — does selection still beat a random draw under a different evaluation?
+## 04 · Chasing Random: Does selection still beat a random draw under a different evaluation?
 
 **Harshita Diddee and Daphne Ippolito, Findings of NAACL 2025.** Read Table 1, Figures 2–3, Table 2 on time and cost, and the limitations section.
 

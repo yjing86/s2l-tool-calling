@@ -38,7 +38,7 @@ Use only Amazon Turnstile for training. Reuse the frozen 0.8B loss sums and coun
 
 Keep the archived primary runs read-only. The follow-up selector and GPU driver are separate entry points, `scripts/select_followup.py` and `scripts/run_followup.py`. Store new inputs, selected IDs, configurations, hashes, task receipts, outputs and failures beneath `local/followup/`. Record the arms, seeds, endpoints and decision criteria with timestamps before generating follow-up predictions. Stage 1 reuses an **already opened** test. Freezing new code and checkpoints prevents further selection on its scores but cannot restore independent confirmation. Reserve the new test in Section 5 without generating or reading scores on it. [Environment](environment.md) · [Reproduction guide](reproduce.md)
 
-## 3. Phase 0 — analysis of the existing evidence
+## 3. Phase 0: analysis of the existing evidence
 
 These five analyses require no target training. Preserve the tables, group definitions and denominators so that a reader can reconstruct the figures.
 
@@ -50,7 +50,7 @@ These five analyses require no target training. Preserve the tables, group defin
 | P0-4 · Test length | Use quartiles of reference value-token counts on the common test. Preserve ties and record actual bin boundaries, denominators, accuracy and paired arm differences by bin. | Identify where the observed gap concentrates. Performance by test length describes model behavior, not the cause of the selection effect. |
 | P0-5 · Two sources of uncertainty | For C−B, B−A and C−A, report the paired near-duplicate-group bootstrap interval conditional on the three trained seeds. Also show mean ± t(0.975, 2) × seed SD / √3. | The second interval uses only three paired-seed contrasts, is sensitive to distributional assumptions, and does not simultaneously vary seeds and questions. Report both with their units. |
 
-## 4. Phase 1 — up to eleven diagnostic target fits
+## 4. Phase 1: up to eleven diagnostic target fits
 
 Queue the first five fits before the six lower-priority fits. Each selected subset has 1,000 unique requests. Each fit has **one endpoint development evaluation on 400 requests and one evaluation on the original 2,000 test requests**. Use the matched-token checkpoint without tuning on its test scores.
 
@@ -67,7 +67,7 @@ Queue the first five fits before the six lower-priority fits. Each selected subs
 
 Present A, B, B′, C, E2, E3 and E4 by seed, with correct counts, denominators, differences against A and B, paired intervals and seed variability. Add the new fits to the P0-1 plot. Keep missing arms explicit if the budget binds. [Primary summary implementation](../scripts/summarize_course.py)
 
-## 5. Phase 2 — independent evaluation of a new selector, conditional
+## 5. Phase 2: independent evaluation of a new selector, conditional
 
 Reserve an unopened internal test before any Phase 2 model selection. Start from the 8,728 raw single-call rows; 6,600 rows were assigned to pilot, candidate training, development and primary test, plus debug rows and other exclusions. Reuse all cleaning and near-duplicate grouping rules, and exclude any group represented in a used split or debug set. Request 1,500 eligible independent groups. Record actual eligibility, usable N, group/row IDs, exclusions and checksums before inference. The raw subtraction 8,728 − 6,600 does not imply 2,128 independent usable requests. If few groups survive, record the limitation and reassess precision before spending on tuning. [Split implementation](../scripts/prepare_experiment.py)
 
@@ -77,7 +77,7 @@ The following methods require a separate compute decision after Phase 1. Use the
 - **E6 · Moderate difficulty.** Estimate difficulty from the mean of five value losses or a time-weighted area; lock one definition and its tie handling before tuning. Uniformly sample between the 30th and 70th percentiles and keep the shared no-value stratum. An optional variant allocates proportional tool quotas first and draws intermediate-difficulty items within a tool. Prespecify how shortages redistribute. Development selects the variant.
 - **Independent controls and gate.** Infer with the base model and A and C at all three seeds on the new test (seven existing checkpoints, no retraining). Compare the chosen method with matched A predictions using the same strict scorer. The proposed expansion gate requires a mean gain of at least +1 pp over A, a positive difference at all three seeds, and a paired 95% lower bound above zero on the new test. Otherwise report uncertainty and stop expansion under this gate. A failed superiority test does not establish equality.
 
-## 6. Phase 3 — only after independent support and a new budget
+## 6. Phase 3: only after independent support and a new budget
 
 | Extension | Diagnostic question and scope |
 |---|---|

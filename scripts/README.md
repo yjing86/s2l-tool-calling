@@ -37,3 +37,15 @@ Importable data and analysis programs live under [s2l_tool_calling](../s2l_tool_
 [select_followup.py](select_followup.py) constructs length-matched, regression-residual and tool-stratified subsets from the frozen training pool. [reserve_followup_test.py](reserve_followup_test.py) selects an independent set of unused request groups. [run_followup.py](run_followup.py) freezes and executes whole batches after the original experiment completes. [summarize_followup.py](summarize_followup.py) computes paired contrasts, equivalence intervals and costs. The [follow-up guide](../docs/improvement-plan.md) includes commands and interpretation criteria.
 
 To reproduce the optional E2b difficulty control, build the three subsets with the [dual-margin selector](select_difficulty_control.py). Its rows can be used with the ordinary target trainer. For the registered study, the [separate batch controller](run_difficulty_control.py) checks [completed backups and remaining resources](difficulty_admission.py), and the [E2b summary](summarize_difficulty_control.py) compares matched requests after training. The [difficulty and field-weight audit](../results/followup/difficulty/README.md) can be run on archived outputs using only a CPU.
+
+## Rounds 2 to 4
+
+Each round has a selector, a controller that trains and freezes before generating, and a summary that regrades every prediction. The [reproduction guide](../docs/reproduce.md) gives the commands for each round.
+
+| Round | Select and register | Train and generate | Summarize |
+| --- | --- | --- | --- |
+| 2. Five seeds on the reserve | [select_round2.py](select_round2.py) | [run_round2.py](run_round2.py), [round2_holdout.py](round2_holdout.py), [round2_amended_opening.py](round2_amended_opening.py), [run_round2_bfcl.py](run_round2_bfcl.py) and [bfcl_live.py](bfcl_live.py) | [round2_holdout_stats.py](round2_holdout_stats.py), [summarize_round2_legacy.py](summarize_round2_legacy.py), [plot_round2_replication.py](plot_round2_replication.py) |
+| 3. 10% budget and full pool | [register_round3.py](register_round3.py) | [run_round3.py](run_round3.py) with the [budget hook](round3_hook.py) | [summarize_round3.py](summarize_round3.py), [round3_seed_noise.py](round3_seed_noise.py) |
+| 4. Loss filter | [select_round4.py](select_round4.py), [reserve_round4_test.py](reserve_round4_test.py), [register_round4.py](register_round4.py) | [run_round4.py](run_round4.py) with [prompt checks](round4_prompts.py) | [summarize_round4.py](summarize_round4.py) |
+
+[summarize_reserve_errors.py](summarize_reserve_errors.py) counts error types in the reserve predictions (Table 5 of the report). [verify_round2_archive.py](verify_round2_archive.py) checks a relocated Round 2 backup. [restore_gpu_envs.py](restore_gpu_envs.py) reinstalls the pinned environments on a restarted GPU host, and [bootstrap_tools.py](bootstrap_tools.py) fetches the BFCL inputs for the smoke tests. [run_difficulty_extension.py](run_difficulty_extension.py) applied the dated time extension to the E2b batch.

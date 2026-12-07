@@ -35,7 +35,7 @@ For each pair and seed, look up whether each test question’s reference functio
 | B−C | −65 | +4 | −31 | 0 | −92 | −1.53 pp |
 | A−C | +19 | +29 | −26 | +5 | +27 | +0.45 pp |
 
-For A vs. B, the common unadapted 2B model already scored 56.29% on the A-only exposure stratum and 39.66% on the B-only stratum. This shows that the two collections of questions differed in baseline performance. A also gained 57 net wins on questions whose function both models saw. For B vs. C, 65 of C’s 92 net wins occurred when both saw the function. Simple comparisons of one model’s accuracy on seen and unseen functions mix changes in request composition with any potential exposure effect. These observations support further controlled comparisons and do not separately identify causal effects of exposure, length, or difficulty. [Per-seed counts and exact-match rates](shared-exposure-by-seed.csv) · [Totals and baseline accuracy](shared-exposure-totals.csv)
+For A vs. B, the two sets of questions already differed before training: the common unadapted 2B model scored 56.29% on the A-only exposure stratum and 39.66% on the B-only stratum. A also gained 57 net wins on questions whose function both models saw. For B vs. C, 65 of C’s 92 net wins occurred when both saw the function. Simple comparisons of one model’s accuracy on seen and unseen functions mix changes in request composition with any potential exposure effect. They do not separate the causal effects of exposure, length and difficulty. [Per-seed counts and exact-match rates](shared-exposure-by-seed.csv) · [Totals and baseline accuracy](shared-exposure-totals.csv)
 
 ## Does the whole-answer denominator favor long values?
 

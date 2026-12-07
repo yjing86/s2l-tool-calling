@@ -3,7 +3,7 @@
 preflight reads the public registration only. freeze binds the complete 47-endpoint
 panel without inspecting the reserve. Publish the printed freeze SHA before release.
 run and summarize verify that public commitment and the calendar before reading
-the private reserve. See docs/round2-holdout.md for commands and failure recovery.
+the private reserve. See section 9 of docs/reproduce.md for commands and failure recovery.
 """
 import argparse
 from collections import Counter

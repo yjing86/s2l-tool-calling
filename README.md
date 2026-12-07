@@ -57,9 +57,15 @@ S2L does what it promises and picks twice as many genuinely hard examples. But i
 
 **4. The trained models reflect this.** Across 25 trained models (five selection methods, five seeds each), the more fabricated values a training set contained, the less often the model copied argument strings from the user's request (correlation −0.72). The order random > ours > original S2L on this measure repeated in all three evaluations we ran.
 
-**5. Filtering candidates before selection.** We dropped the 10% of examples with the highest final small-model loss, then trained on either a random sample of the survivors (Af) or a sample chosen by field trajectories (Cf). Across five seeds and 2,076 requests, exact-call accuracy was 55.19% for random sampling, 55.98% for filtered random sampling and 56.00% for filtered field selection. Cf gained +0.81 percentage points over random sampling (95% seed interval -0.27 to +1.89, two-sided *p* = 0.105). After filtering, clustering added +0.02 points (-0.74 to +0.78). The secondary comparisons suggest that filtering supplied most of the observed gain. [Round 4 results](docs/results.md#filtering-and-clustering-controls)
+**5. Testing a fix: drop the highest-loss examples first.** The audit suggested a label-free filter: remove the 10% of candidates with the highest final small-model loss, which removes half of the fabricated examples. In a fourth, preregistered round we trained on 1,000 examples drawn from the filtered pool, either at random (Af) or by field trajectories (Cf), and tested on 2,076 requests, 576 of them never used before.
 
-We designed the selection audit after seeing the Round 2 results. Its correlations motivated the separately registered Round 4 comparison. [Report, section 7](deliverables/report.pdf) · [Analysis scripts](claude/)
+| Five seeds, 2,076 requests | A. Random | Af. Filter, then random | Cf. Filter, then ours |
+| --- | ---: | ---: | ---: |
+| Fully correct calls | 55.19% | 55.98% | 56.00% |
+
+The registered test of Cf over A was not significant (+0.81 points, two-sided *p* = 0.105). The filter itself accounts for that difference: Af beat A by 0.79 points (95% seed interval +0.15 to +1.43, ahead on all five seeds), and clustering after filtering added 0.02 points. On the 576 new requests alone, the filter's gain (+0.52) was too small to separate from zero. [Round 4 results](docs/results.md#round-4-testing-the-loss-filter)
+
+We designed the selection audit after seeing the Round 2 results, and registered Round 4 before training any of its models. [Report, section 7](deliverables/report.pdf) · [Analysis scripts](claude/)
 
 ## Project materials
 
@@ -105,13 +111,14 @@ python3 -m s2l_tool_calling verify --prepared local/prepared --design local/cour
 
 ## How the evidence developed
 
-The result above came out of three rounds of experiments. Each round fixed the question before looking at new data.
+The result above came out of four rounds of experiments. Each round fixed the question before looking at new data.
 
 1. **First look (3 seeds, 2,000 test requests).** C beat B on every seed, by 1.53 points on average, but scored 0.45 points below random. A control that kept C's tokens but merged the two fields into one trajectory gained 1.07 points over B. So part of the early gain came from dropping formatting tokens, not from separating the fields.
 2. **Checking the early gain (5 seeds, then 1,500 new requests).** Adding two seeds on the same test shrank the gain to 0.90 points. On the new requests it fell to 0.08. We also tested whether B lost accuracy because it picked longer or harder examples. Random selections that copied B's length or difficulty profile did not reproduce B's shortfall.
 3. **Two practical follow-ups (same 1,500 requests).** With only 400 examples, C still did not beat random (52.92% vs 53.41%). Training on the whole pool for the same number of tokens scored 56.20% against 55.19% for a random 1,000. That difference did not pass the multiple-testing correction (*p* = 0.094).
+4. **Testing the filter (5 seeds, the same 1,500 requests plus 576 new ones).** Filtering before random sampling added 0.79 points; field clustering after filtering added 0.02. See finding 5 above.
 
-The post-hoc audit in "What we found" came last. [All results with confidence intervals](docs/results.md) · [Pre-registration](docs/round2-preregistration.md) · [Experiment log](docs/experiment-log.md)
+The post-hoc audit in "What we found" came between rounds 3 and 4. [All results with confidence intervals](docs/results.md) · [Pre-registration](docs/round2-preregistration.md) · [Experiment log](docs/experiment-log.md)
 
 ![Accuracy by seed and paired differences between methods on held-out Turnstile requests](docs/figures/heldout-results.png)
 
