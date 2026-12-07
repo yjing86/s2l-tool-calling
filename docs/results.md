@@ -448,3 +448,17 @@ How far does C’s 1.53-point advantage over B generalize? With the three traine
 ## Round 4 primary comparison
 
 Across five paired training seeds and 2,076 requests per model, filtered field selection (Cf) achieved 56.00% complete-call accuracy and uniform random sampling (A) achieved 55.19%. The paired mean difference was +0.81 percentage points (95% seed interval -0.27 to +1.89, two-sided paired *p* = 0.105). Cf scored higher on four of the five seeds. The registered test left superiority unresolved, and the equivalence test at a ±1-point margin was also inconclusive (*p* = 0.324). Of the requests, 1,500 had appeared in earlier evaluation rounds and 576 were new. This comparison estimates the combined effect of filtering and field-based selection. [Verified estimates, per-seed counts and prediction fingerprints](../results/followup/round4-primary-only.json)
+
+### Filtering and clustering controls
+
+Each of five paired seeds evaluated the same 2,076 requests. Only the 576 requests in the fresh column were new in Round 4. The other 1,500 had appeared in earlier evaluations. Each entry is the mean percentage of requests with a fully correct call.
+
+| Training selection | Combined accuracy | Fresh accuracy |
+| --- | ---: | ---: |
+| Uniform random (A) | 55.19% | 55.21% |
+| Drop high-loss examples, then sample randomly (Af) | 55.98% | 55.73% |
+| Drop high-loss examples, then cluster field trajectories (Cf) | 56.00% | 55.49% |
+
+Filtering improved the random sample by +0.79 percentage points (95% paired seed interval +0.15 to +1.43). Adding field clustering after filtering changed accuracy by +0.02 points (-0.74 to +0.78). This secondary comparison suggests that filtering accounts for most of the observed gain in this study. On the fresh requests alone, Af minus A was +0.52 points (-0.30 to +1.34). The intervals for the primary test and the fresh-only control still allow zero.
+
+We archived 25 newly generated evaluation batches for A, Af and Cf. We combined them with five earlier A batches. All 23,640 new predictions and the configuration, metrics and prediction files for each new batch were copied and hash-verified before releasing the GPU. The remaining 16 planned batches and the optional noise-dose experiment were outside the final funded run. [Verified accuracy, string-copy rates, clean-subset results and intervals](../results/followup/round4-filter-controls.json)
