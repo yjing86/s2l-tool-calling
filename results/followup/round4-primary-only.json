@@ -1,0 +1,191 @@
+{
+  "registration_sha256": "f1d0beedccc394222732a011055ffe599b27cdb6ff3125eb54b335f3ddbff15a",
+  "freeze_sha256": {
+    "primary": "9e92b9038d9b37eacaaabaa0e9360512da1972706a89a3365b8eea091845b27c"
+  },
+  "prediction_sha256": {
+    "v2/s42-A": "34af68481fa0180df8f149295823de0caaaa4addf5a4870a44e31b1e7d75950f",
+    "v2/s43-A": "64489e6690e999598b85cc2d5631dfd0b38911fd9ac6b6fa57c074653c816efd",
+    "v2/s44-A": "56b2b7a14cd028b094455df54e5b5d4d4e985a35e9f45c81b546221cd8f386cd",
+    "v2/s45-A": "f3e13d1b2caeef17fd65fe5c84eaa37c2a7893ce91f421f6605dc3dd1ac646e4",
+    "v2/s46-A": "6f761ae12e3f5655ae72ea5de24f4e1d4cd8a8fa8c4b1e9a0dd7908f9392691d",
+    "v2/s42-Cf": "7b01908a95d99ec874960cb622d8531e424c82e10f0dddb2fbe594845c53798f",
+    "v2/s43-Cf": "35a7ebd692be5e6997d06ddd57cda2a56b1ca83a7b97b73acf6d03ee44b3d2ff",
+    "v2/s44-Cf": "eea33d333527558a5fdb39398227c8f6ddb045b75052eb05963350751b86f816",
+    "v2/s45-Cf": "202af5e7df70870c406533b8c67811acdbb52bb9ccbca4a9f1841ddec02c1856",
+    "v2/s46-Cf": "4d72e4fa9f96e94bafa3b3f2f94466f76c392791568acc6511e19e47b95f80f1",
+    "v3/s42-A": "253269148a0c2fa10fc94b6d31709602990e75a58ef9b0859864c954b301f17c",
+    "v3/s43-A": "4731b856b06b353c8c5ec61b3bffe870ec3183c3edb9d3b1f150c3e5d6fa9828",
+    "v3/s44-A": "3098994748a243f1f1ae00bdc41c91edc640fc2fc327913881589c436d0ab5e8",
+    "v3/s45-A": "3f4bfc6487f3c61cbdb230cf2114205153d0f9b68febc8d4b926a154c6379261",
+    "v3/s46-A": "2a9ecaf45d4576f1c8d0d85a1fb69a5e9215ff834c91a838892d18774da79eb0",
+    "v3/s42-Cf": "09a81cce51403770f61cbf51fa046328b5c247fd650c687c48636c68f19d8bd3",
+    "v3/s43-Cf": "5ef854605412c2b218234ec70ab2ce2f8825e4b1738ea0ff0def47a765775898",
+    "v3/s44-Cf": "cc5e426cc182011369d873aa56cb8d06c356b5f9fe8c2cf6d311ca8bbeaf471b",
+    "v3/s45-Cf": "9b38a43834f0abbfaa1aaf26595d049736f36bcd84705cc072ae73a45b95d0da",
+    "v3/s46-Cf": "6834757ea72d3f8ad01c8d3c6a80883a399d26b619b3be066bb30309a32dc10b"
+  },
+  "training": {
+    "s42-Cf": {
+      "adapter_sha256": {
+        "adapter_config.json": "5007cc6e48e2b3f98856c8f43c664850bc87ffa57285fe86082af69ad3f90743",
+        "adapter_model.safetensors": "2327d9f321eb3b3116f7c94eece8029ce1f0601679d3b18bee33a48e3ed409ee"
+      },
+      "step": 126,
+      "input_tokens": 3012560
+    },
+    "s43-Cf": {
+      "adapter_sha256": {
+        "adapter_config.json": "2a0945b090f98833b044d08dfd2f5ed709819a4eb5679abce1398965af5a7965",
+        "adapter_model.safetensors": "bad802afaf8575dd8efe7e75ba1e10d1ae50086e25437367a700a52e89f83160"
+      },
+      "step": 125,
+      "input_tokens": 3005874
+    },
+    "s44-Cf": {
+      "adapter_sha256": {
+        "adapter_config.json": "2a0945b090f98833b044d08dfd2f5ed709819a4eb5679abce1398965af5a7965",
+        "adapter_model.safetensors": "e7ccd0fee8c0d2ebf0966c683496e6d122e15015215e4344e725dc67b8fb30f9"
+      },
+      "step": 126,
+      "input_tokens": 3011324
+    },
+    "s45-Cf": {
+      "adapter_sha256": {
+        "adapter_config.json": "5007cc6e48e2b3f98856c8f43c664850bc87ffa57285fe86082af69ad3f90743",
+        "adapter_model.safetensors": "536c71e283927f09936b39267c106db8d915cec4376c85d034ea74f8b0287763"
+      },
+      "step": 127,
+      "input_tokens": 3028718
+    },
+    "s46-Cf": {
+      "adapter_sha256": {
+        "adapter_config.json": "5007cc6e48e2b3f98856c8f43c664850bc87ffa57285fe86082af69ad3f90743",
+        "adapter_model.safetensors": "81a190ab26deb0b4c117f035335856316d9ef64f247924237dfa069b811c03bc"
+      },
+      "step": 126,
+      "input_tokens": 3009028
+    }
+  },
+  "dose_included": false,
+  "subsets": {
+    "s42-Cf": {
+      "sha256": "26ee327d48ad35adc189ecfbf5c9d51c2b4f7350629a5f3e92a4dd08433bd383",
+      "noisy": 38,
+      "clean_hard": 344,
+      "functions": 539,
+      "n_requests": 1000,
+      "noisy_pct": 3.8,
+      "clean_hard_pct": 34.4
+    },
+    "s43-Cf": {
+      "sha256": "89ba3c47170dd8f6d2552bea335834d986801fa04ee8ef4eb281ef0e00f593cf",
+      "noisy": 39,
+      "clean_hard": 333,
+      "functions": 546,
+      "n_requests": 1000,
+      "noisy_pct": 3.9,
+      "clean_hard_pct": 33.3
+    },
+    "s44-Cf": {
+      "sha256": "238a9eb8021fd3b997de05d8dc81bdd9aa400542a7bd93323c69d164ddf6d2e0",
+      "noisy": 44,
+      "clean_hard": 332,
+      "functions": 557,
+      "n_requests": 1000,
+      "noisy_pct": 4.4,
+      "clean_hard_pct": 33.2
+    },
+    "s45-Cf": {
+      "sha256": "d32521f508f70ee1d6d370b30b26d76b4d63c3c4263f2aa2fb6dc33ed5b6ad9a",
+      "noisy": 31,
+      "clean_hard": 340,
+      "functions": 548,
+      "n_requests": 1000,
+      "noisy_pct": 3.1,
+      "clean_hard_pct": 34.0
+    },
+    "s46-Cf": {
+      "sha256": "5c67d2ae55680ccdbfed9647523bdfb12e90c0248749d1a8e8f6436dd8b341e7",
+      "noisy": 46,
+      "clean_hard": 330,
+      "functions": 556,
+      "n_requests": 1000,
+      "noisy_pct": 4.6,
+      "clean_hard_pct": 33.0
+    }
+  },
+  "primary": "combined/Cf-A",
+  "secondary": "Pending; no secondary outcomes reported.",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "dose_seeds": [],
+  "bootstrap": {
+    "group": "group_id",
+    "draws": 10000,
+    "seed": 260205
+  },
+  "panels": {
+    "combined": {
+      "n_requests": 2076,
+      "methods": {
+        "A": {
+          "correct_by_seed": [
+            1137,
+            1166,
+            1131,
+            1154,
+            1141
+          ],
+          "accuracy_pct": 55.192678227360304
+        },
+        "Cf": {
+          "correct_by_seed": [
+            1166,
+            1174,
+            1159,
+            1184,
+            1130
+          ],
+          "accuracy_pct": 56.0019267822736
+        }
+      },
+      "contrasts": {
+        "Cf-A": {
+          "seed_pp": [
+            1.3969171483622351,
+            0.3853564547206166,
+            1.348747591522158,
+            1.4450867052023122,
+            -0.5298651252408478
+          ],
+          "mean_pp": 0.8092485549132948,
+          "seed_ci95": [
+            -0.2685010793793232,
+            1.886998189205913
+          ],
+          "df": 4,
+          "two_sided_p": 0.10545526186641256,
+          "tost_margin_pp": 1,
+          "seed_ci90": [
+            -0.018283417546776315,
+            1.636780527373366
+          ],
+          "tost_lower_p": 0.004791574852730854,
+          "tost_upper_p": 0.3244419938082098,
+          "tost_p": 0.3244419938082098,
+          "request_group_ci95": [
+            0.019267822736030827,
+            1.6088631984585742
+          ]
+        }
+      }
+    }
+  },
+  "status": "PRIMARY-ONLY"
+}
