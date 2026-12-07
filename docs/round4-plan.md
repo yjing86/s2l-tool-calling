@@ -39,7 +39,7 @@
 
 **先停掉正在迁移的 Pod。** 12/7 尝试启动旧 A40 时，原主机没有空闲 GPU，RunPod 自动迁移出 `thorough_white_macaw-migration-3`（ID `6m43hz8dkm75rn`）。它在整盘复制 50 GB 数据卷，大约每 75 秒 1%，要两个多小时，期间按 $0.60/小时计费。实验需要的东西本机都有，用不上旧盘。
 
-1. 在 RunPod 控制台（console.runpod.io → Pods）找到 `thorough_white_macaw-migration-3`，点 **Stop**，迁移随之中断。**不要 Terminate 任何 Pod**，包括这一台；是否删除由用户决定。原来的 `migration-2` 数据不受影响。
+1. 迁移目标 `migration-3` 已停止并删除，已通过控制台列表核验。12/7 用户另行确认，可以丢弃不再使用的旧卷，须先保存实验关键材料。其余旧 Pod 应按此授权逐台核对；新建的第四轮工作盘须保留到训练、推理、回传与校验全部结束。
 2. 点 **Deploy** 开一台新 Pod：
    - GPU：**A40 × 1**，Secure Cloud（约 $0.59/小时）。没有 A40 时可选 RTX A6000 48GB（约 $0.69/小时），不要选更贵的卡。
    - 模板：RunPod PyTorch（Ubuntu 24.04、Python 3.12、CUDA 12.x）。`restore_gpu_envs.py` 要求 Linux x86_64 + CPython 3.12。
@@ -172,7 +172,7 @@ rsync -az -e "$SSH" --exclude '/attempts/' --exclude '*.pt' --exclude '*.pth' \
 
 - 提交：`scripts/summarize_round4.py`、`results/followup/round4-results.json`、`deliverables/report.pdf`、本文件的更新。不要提交 `local/`、`260D_presentation guideline.pdf`、`claude/dataset_noise_examples.json`。
 - 提交信息末尾加：`Co-Authored-By: ...`（按仓库惯例）。
-- 是否 Terminate 旧 Pod 由用户决定，执行者不要删。
+- 删除旧 Pod 前核对关键材料的本地副本。公开仓库保存可发布的代码、结果汇总和校验信息，原始语料、逐题预测和模型权重保存在本地。
 
 ## 10. 监督检查点（我会逐项核对）
 
@@ -185,4 +185,4 @@ rsync -az -e "$SSH" --exclude '/attempts/' --exclude '*.pt' --exclude '*.pth' \
 | 5 | 已有模型在 v2 上的准确率和第二、三轮报告的一致 | 例如 A 五个种子平均 55.19% |
 | 6 | 统计口径和预注册一致 | 主检验是 Cf − A、双侧、自由度 4 |
 | 7 | 报告里每个新数字都能在 `round4-results.json` 找到 | 逐个对照 |
-| 8 | Pod 用完已经停掉 | 控制台显示 `migration-3` 和新 Pod 都是 Stopped，余额记录 |
+| 8 | Pod 用完已经停掉 | 迁移目标已移除；第四轮 Pod 在回传验收后停止，记录余额 |
