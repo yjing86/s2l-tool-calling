@@ -32,21 +32,30 @@
 - **冻结后才能推理。** `run_round4.py` 先训练、写 `freeze-primary.json`，然后才生成预测。不要在冻结前看任何新模型的准确率。
 - **不要按准确率挑检查点。** 每个模型用第一个跨过 3,005,228 个输入词元的检查点，脚本已经写死。
 - **出错不要悄悄跳过。** 比如某道 v3 题在准备提示时报 "gold assistant output failed parser roundtrip"，要停下来报告，不能删题继续。
-- **钱：** 账户余额约 $8.88（12/7）。A40 每小时 $0.60，停着的盘每小时约 $0.04。主实验预计约 $4–5。每完成一个阶段记一次余额。**Pod 空闲时立刻 Stop。**
+- **钱：** 账户余额约 $8.88（12/7，迁移计费前）。A40 每小时 $0.60，停着的盘每小时约 $0.04。主实验预计约 $4–5。每完成一个阶段记一次余额。**Pod 空闲时立刻 Stop。**
 - **SSH 登录信息不写进仓库。** 仓库只发布汇总统计和哈希。
 
 ## 2. 机器
 
-- Pod：`thorough_white_macaw-migration-3`，ID `6m43hz8dkm75rn`，A40 48GB，$0.60/小时。12/7 由 migration-2 自动迁移创建，正在复制数据卷。
-- 在 RunPod 控制台打开这个 Pod → Connect，复制 "SSH over exposed TCP" 的 IP 和端口。本机密钥是 `~/.ssh/id_ed25519`，之前几轮用的就是它。
-- 连上后先看数据卷里已有的东西，可能省掉上传和安装：
+**先停掉正在迁移的 Pod。** 12/7 尝试启动旧 A40 时，原主机没有空闲 GPU，RunPod 自动迁移出 `thorough_white_macaw-migration-3`（ID `6m43hz8dkm75rn`）。它在整盘复制 50 GB 数据卷，大约每 75 秒 1%，要两个多小时，期间按 $0.60/小时计费。实验需要的东西本机都有，用不上旧盘。
+
+1. 在 RunPod 控制台（console.runpod.io → Pods）找到 `thorough_white_macaw-migration-3`，点 **Stop**，迁移随之中断。**不要 Terminate 任何 Pod**，包括这一台；是否删除由用户决定。原来的 `migration-2` 数据不受影响。
+2. 点 **Deploy** 开一台新 Pod：
+   - GPU：**A40 × 1**，Secure Cloud（约 $0.59/小时）。没有 A40 时可选 RTX A6000 48GB（约 $0.69/小时），不要选更贵的卡。
+   - 模板：RunPod PyTorch（Ubuntu 24.04、Python 3.12、CUDA 12.x）。`restore_gpu_envs.py` 要求 Linux x86_64 + CPython 3.12。
+   - Volume Disk：**60 GB**（挂载在 `/workspace`），Container Disk 用默认值。
+   - 勾选 SSH（"Start SSH terminal"/暴露 TCP 22 端口）。
+   - 名字建议 `cs260d-round4`。
+3. Pod 运行后打开 Connect，复制 "SSH over exposed TCP" 的 IP 和端口。本机密钥是 `~/.ssh/id_ed25519`，账户里已登记过，之前几轮用的就是它。
+4. 连上后确认环境：
 
 ```bash
+python3.12 --version
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 df -h /workspace
-ls /workspace
-find /workspace -maxdepth 5 -name config.json -path "*Qwen3.5-2B*"
-ls /workspace/*/local/envs 2>/dev/null
 ```
+
+新盘是空的，第 3 节的代码、输入和模型都要上传，第 4 节的两个环境都要安装。
 
 ## 3. 上传代码、输入和模型
 
@@ -59,7 +68,7 @@ git archive --format=tar HEAD | $SSH $POD "mkdir -p /workspace/r4/code && tar -x
 rsync -az --info=progress2 -e "$SSH" local/followup/round4/inputs/ $POD:/workspace/r4/inputs/
 ```
 
-模型：如果第 2 步找到了 `Qwen3.5-2B`，记下路径，并核对 `config.json` 和 `tokenizer.json` 的 SHA-256 与本机 `local/models/Qwen3.5-2B/` 一致。找不到就上传（约 4 GB）：
+模型（约 4 GB）必须上传，上传后在 Pod 上用 `sha256sum` 核对 `config.json`、`tokenizer.json` 和权重文件，与本机 `local/models/Qwen3.5-2B/` 一致。下面的 `<模型路径>` 就是 `/workspace/r4/models/Qwen3.5-2B`：
 
 ```bash
 rsync -az --info=progress2 -e "$SSH" local/models/Qwen3.5-2B/ $POD:/workspace/r4/models/Qwen3.5-2B/
@@ -76,7 +85,7 @@ python3 scripts/restore_gpu_envs.py --stage train   # 先装训练环境
 python3 scripts/restore_gpu_envs.py --stage vllm    # 可以和训练并行装
 ```
 
-两条命令输出的 JSON 里有解释器路径，下面记为 `$TRAIN_PY` 和 `$VLLM_PY`。如果数据卷里已经有 `local/envs/round2`，先用 `--check-only` 验证，通过就直接用。
+两条命令输出的 JSON 里有解释器路径，下面记为 `$TRAIN_PY` 和 `$VLLM_PY`。环境默认装在 `/workspace/r4/code/local/envs/round2`（数据卷上，Stop 后保留）。每个环境大约 10–15 GB，60 GB 的盘够用；装之前 `--plan` 会报告所需空间。
 
 ## 5. 运行
 
@@ -100,6 +109,7 @@ nohup python3.12 -u run_round4.py $ARGS > /tmp/r4.log 2>&1 &
 
 | 阶段 | 内容 | 时间 |
 |---|---|---|
+| 新 Pod 准备 | 上传约 4.6 GB + 装两个环境 | 约 20–40 分钟 |
 | 准备 v3 提示 | 576 题 | 约 3 分钟 |
 | 主实验训练 | Af、Cf × 5 个种子，每次约 16 分钟 | 约 2.7 小时 |
 | 新模型推理 | 10 个模型 × (1,500 + 576 题) | 约 2.2 小时 |
@@ -175,4 +185,4 @@ rsync -az -e "$SSH" --exclude '/attempts/' --exclude '*.pt' --exclude '*.pth' \
 | 5 | 已有模型在 v2 上的准确率和第二、三轮报告的一致 | 例如 A 五个种子平均 55.19% |
 | 6 | 统计口径和预注册一致 | 主检验是 Cf − A、双侧、自由度 4 |
 | 7 | 报告里每个新数字都能在 `round4-results.json` 找到 | 逐个对照 |
-| 8 | Pod 用完已经停掉 | 控制台显示 Stopped，余额记录 |
+| 8 | Pod 用完已经停掉 | 控制台显示 `migration-3` 和新 Pod 都是 Stopped，余额记录 |
