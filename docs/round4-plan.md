@@ -21,7 +21,7 @@
 | 选样脚本 | `scripts/select_round4.py` | 已运行，先逐一复现了全部历史 A/B/C 子集 |
 | 新测试集脚本 | `scripts/reserve_round4_test.py` | 已运行，得到 576 道全新题（v3） |
 | 输入打包脚本 | `scripts/register_round4.py` | 已运行 |
-| Pod 上的执行脚本 | `scripts/run_round4.py` | 已写好，**还没在 GPU 上跑过** |
+| Pod 上的执行脚本 | `scripts/run_round4.py` | 已在 A40 完成 10 次主实验训练，模型已冻结并在本机核验；推理回执见[实验日志](experiment-log.md#round-4-checkpoint-freeze-and-inference-restart-december-7-utc) |
 | 打包好的输入（610 MB） | `local/followup/round4/inputs/` | 只在本机，不进 git |
 
 `inputs/` 里有：候选池 `train.jsonl`、`reference-run.json`（训练命令模板）、`args.json`（提示模板参数）、`v2/`（1,500 题和已缓存的提示）、`v3/test.jsonl`（576 题）、`selection/<种子>/{Af,Cf,N0,N12,H12}.jsonl`、`legacy/`（20 个已有适配器：A/B/C/全池 × 种子 42–46）。

@@ -73,7 +73,7 @@ class AnalysisTests(unittest.TestCase):
             differences.append(100 * (rates[0] - rates[1]))
         np.testing.assert_allclose(bounds, np.percentile(differences, [2.5, 97.5]))
 
-    def test_primary_only_matches_full_and_refuses_missing_seed_or_panel(self):
+    def test_scoped_results_match_full_and_require_each_seed_and_split(self):
         import numpy as np
         import summarize_round4 as study
 
@@ -156,16 +156,43 @@ class AnalysisTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 study.summarize(root)
             for seed in study.SEEDS:
-                add_batch("v2", f"s{seed}-Af")
+                for split in ("v2", "v3"):
+                    add_batch(split, f"s{seed}-Af")
+            for split in ("v2", "v3"):
+                missing_af = root / "predictions" / split / "s46-Af/metrics.json"
+                missing_af.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    study.summarize(root, filter_controls=True)
+                missing_af.touch()
+            controls = study.summarize(root, filter_controls=True)
+            self.assertEqual(controls["status"], "FILTER-CONTROLS-ONLY")
+            self.assertEqual(set(controls["panels"]), {"combined"})
+            self.assertEqual(set(controls["training"]), set(primary_tags))
+            self.assertEqual(set(controls["subsets"]), set(primary_tags))
+            expected_tags = {
+                f"{split}/s{seed}-{m}" for seed in study.SEEDS
+                for split in ("v2", "v3") for m in ("A", "Af", "Cf")
+            }
+            self.assertEqual(set(controls["prediction_sha256"]), expected_tags)
+            control_panel = controls["panels"]["combined"]
+            self.assertEqual(control_panel["n_requests"], 2076)
+            self.assertEqual(set(control_panel["methods"]), {"A", "Af", "Cf"})
+            self.assertEqual(set(control_panel["contrasts"]), {"Cf-A", "Af-A", "Cf-Af"})
+            with self.assertRaises(FileNotFoundError):
+                study.summarize(root)
+            for seed in study.SEEDS:
                 for method in methods:
                     add_batch("v3", f"s{seed}-{method}")
             add_batch("v3", "base")
             combined = study.summarize(root)["panels"]["combined"]
-            expected = combined["contrasts"]["Cf-A"].copy()
-            del expected["copy_rate_difference_pp"]
-            self.assertEqual(primary["panels"]["combined"]["contrasts"]["Cf-A"], expected)
-            for method, metrics in primary["panels"]["combined"]["methods"].items():
-                self.assertEqual(metrics, {k: combined["methods"][method][k] for k in metrics})
+            for report in (primary, controls):
+                panel = report["panels"]["combined"]
+                for pair, stats in panel["contrasts"].items():
+                    expected = combined["contrasts"][pair].copy()
+                    del expected["copy_rate_difference_pp"]
+                    self.assertEqual(stats, expected)
+                for method, metrics in panel["methods"].items():
+                    self.assertEqual(metrics, {k: combined["methods"][method][k] for k in metrics})
 
     def test_checkpoint_requires_first_budget_crossing_and_frozen_weights(self):
         from evaluate_experiment import fingerprint

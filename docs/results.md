@@ -23,7 +23,7 @@ At 400 examples the noisy shares are 4.0%, 13.7% and 9.2% for A, B and C.
 
 **Link to the trained models.** Across the 25 reserve endpoints of A, B, C, E2 and E2b, a subset's noisy share correlates with how often the model's string arguments appear verbatim in the request (r = −0.72, permutation p < 0.001). The correlation treats models as independent. With accuracy the correlation is weaker (r = −0.34, p = 0.09). On the verbatim measure the order A > C > B repeats in three evaluations: the reserve, the original test, and the 400-example models. C − B is +0.73, +0.61 and +0.64 points.
 
-**Simulated fix.** The CPU simulation first reproduces every archived A/B/C subset exactly, then changes one rule. Proportional quotas remove the excess noise but also the hard-example advantage, because they amount to stratified random sampling. Dropping the 10% of candidates with the highest final proxy loss removes 93 of the 182 noisy candidates without using labels. It has not been trained.
+**Simulated fix.** The CPU simulation first reproduces every archived A/B/C subset exactly, then changes one rule. Proportional quotas remove the excess noise but also the hard-example advantage, because they amount to stratified random sampling. Dropping the 10% of candidates with the highest final proxy loss removes 93 of the 182 noisy candidates without using labels. Round 4 subsequently trained both filtered policies across five seeds. [Checkpoint freeze and evaluation log](experiment-log.md#round-4-checkpoint-freeze-and-inference-restart-december-7-utc)
 
 [Audit and simulation scripts](../claude/) · [Figures](figures/selection-composition.png), [cluster quota](figures/cluster-quota.png)
 

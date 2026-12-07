@@ -57,9 +57,9 @@ S2L does what it promises and picks twice as many genuinely hard examples. But i
 
 **4. The trained models reflect this.** Across 25 trained models (five selection methods, five seeds each), the more fabricated values a training set contained, the less often the model copied argument strings from the user's request (correlation −0.72). The order random > ours > original S2L on this measure repeated in all three evaluations we ran.
 
-**5. A fix to test next.** Before clustering, drop the 10% of examples whose small-model loss is still highest at the end of training. This needs no labels. In a simulation of the selection step it brings fabricated values down to the random level (4.0%) while keeping 48% more hard examples than random. We have not yet trained a model on this selection, so it may or may not raise accuracy.
+**5. Filtering candidates before selection.** Before clustering, drop the 10% of examples whose small-model loss is still highest at the end of training. This needs no labels. In a simulation of the selection step it brings fabricated values down to the random level (4.0%) while keeping 48% more hard examples than random. In Round 4 we trained ten models to test this idea, five on filtered random subsets and five on subsets selected by field trajectories after filtering. The primary comparison uses unfiltered random sampling as the baseline. [Checkpoint freeze and evaluation log](docs/experiment-log.md#round-4-checkpoint-freeze-and-inference-restart-december-7-utc)
 
-Points 2–5 come from analyses we designed after seeing the main result. They explain the result but are not yet causal evidence. [Report, section 7](deliverables/report.pdf) · [Analysis scripts](claude/)
+We designed the selection audit after seeing the Round 2 results. Its correlations motivated the separately registered Round 4 comparison. [Report, section 7](deliverables/report.pdf) · [Analysis scripts](claude/)
 
 ## Project materials
 
