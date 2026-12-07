@@ -1,0 +1,189 @@
+{
+  "registered_before": "any Round 4 training or generation",
+  "pool_sha256": "fd0ee69020ff537165b0fc405883f33ea2269ccc14cd4a231f62e5aff32e6001",
+  "target_input_tokens": 3005228,
+  "test_sha256": {
+    "v2": "ecf9f0f9d5ad82aba3d361f6d086cb0bbfbfb5c61cf9cfda5a432aad34b3da9d",
+    "v3": "855624aaa4c23a0c84447c2c02b17d341494410653192ff24e301524c94d3622"
+  },
+  "v2_prompts_sha256": "baa5e596d69d0b100e21f5c2f49028e9362ad5f791ff846cf95735e181d71d25",
+  "test_sets": {
+    "v2": "1,500 reserved requests, opened in Rounds 2 and 3 for other models",
+    "v3": "576 remaining eligible request groups, never used by any split or model"
+  },
+  "filter": {
+    "fraction": 0.1,
+    "removed": 400,
+    "noisy_removed": 93,
+    "noisy_in_pool": 182,
+    "rule": "drop the 10% of candidates with the highest whole-answer proxy loss at step 250; no labels"
+  },
+  "subsets": {
+    "s42-Af": {
+      "sha256": "2c292a32d2b4471f56d9b920518057de0021f8db0304ef422c0e46fa6f9b3d02",
+      "noisy": 24,
+      "clean_hard": 152,
+      "functions": 592
+    },
+    "s42-Cf": {
+      "sha256": "26ee327d48ad35adc189ecfbf5c9d51c2b4f7350629a5f3e92a4dd08433bd383",
+      "noisy": 38,
+      "clean_hard": 344,
+      "functions": 539
+    },
+    "s43-Af": {
+      "sha256": "06bc2a19e5b08378c84f7b7120b0fd35530358480307e11d182ebe86a0c2ee9e",
+      "noisy": 21,
+      "clean_hard": 144,
+      "functions": 600
+    },
+    "s43-Cf": {
+      "sha256": "89ba3c47170dd8f6d2552bea335834d986801fa04ee8ef4eb281ef0e00f593cf",
+      "noisy": 39,
+      "clean_hard": 333,
+      "functions": 546
+    },
+    "s44-Af": {
+      "sha256": "bb55a50b64a736edd185549e446669bfec3c1166a57df6be51fd74fe730e0dfb",
+      "noisy": 27,
+      "clean_hard": 162,
+      "functions": 596
+    },
+    "s44-Cf": {
+      "sha256": "238a9eb8021fd3b997de05d8dc81bdd9aa400542a7bd93323c69d164ddf6d2e0",
+      "noisy": 44,
+      "clean_hard": 332,
+      "functions": 557
+    },
+    "s45-Af": {
+      "sha256": "e33690c7d90230a0f10544a55340fdf65df16f94019da5539ec69d6e2dc114e6",
+      "noisy": 26,
+      "clean_hard": 164,
+      "functions": 598
+    },
+    "s45-Cf": {
+      "sha256": "d32521f508f70ee1d6d370b30b26d76b4d63c3c4263f2aa2fb6dc33ed5b6ad9a",
+      "noisy": 31,
+      "clean_hard": 340,
+      "functions": 548
+    },
+    "s46-Af": {
+      "sha256": "72ff5fa63533b0d6143981daa692e300909e37e686cd7268bc58d7ea0e5cb141",
+      "noisy": 24,
+      "clean_hard": 160,
+      "functions": 596
+    },
+    "s46-Cf": {
+      "sha256": "5c67d2ae55680ccdbfed9647523bdfb12e90c0248749d1a8e8f6436dd8b341e7",
+      "noisy": 46,
+      "clean_hard": 330,
+      "functions": 556
+    },
+    "s42-N0": {
+      "sha256": "b5ac984e5d523ad7fbff140b7e4ff8f398143769427518c60b8117d621fd4392",
+      "noisy": 0,
+      "clean_hard": 222,
+      "functions": 585
+    },
+    "s42-N12": {
+      "sha256": "fa4744e65b8a984b03d2b392dae11d5dd212a7a8e087efdb72f7437afc3bd8d4",
+      "noisy": 120,
+      "clean_hard": 202,
+      "functions": 595
+    },
+    "s42-H12": {
+      "sha256": "2ec28ef2d0acd8d1bb036a4035608f76797668b191a22cf0bf7209fc1d5ddfbe",
+      "noisy": 0,
+      "clean_hard": 322,
+      "functions": 587
+    },
+    "s43-N0": {
+      "sha256": "5c762b4d254787e1699ced74191e1ede6748d57815ad032661878698832e40cf",
+      "noisy": 0,
+      "clean_hard": 232,
+      "functions": 597
+    },
+    "s43-N12": {
+      "sha256": "2696a70546f63382bf5d2cd15b4cc31ba263090616c49fca792c968414981bc2",
+      "noisy": 120,
+      "clean_hard": 207,
+      "functions": 607
+    },
+    "s43-H12": {
+      "sha256": "05c00516160885527a1778abfede8e6752ae02b8b11301d3660dd697d1368097",
+      "noisy": 0,
+      "clean_hard": 327,
+      "functions": 596
+    },
+    "s44-N0": {
+      "sha256": "9b60227dde9cf5d720a7b3adab3f8886234034e89c9ac2ea7879dae28db46424",
+      "noisy": 0,
+      "clean_hard": 209,
+      "functions": 619
+    },
+    "s44-N12": {
+      "sha256": "01e3c2dc0f90f801f16fba6b1d6790e1852aabfcd1cf386fe6743794449d73d8",
+      "noisy": 120,
+      "clean_hard": 189,
+      "functions": 631
+    },
+    "s44-H12": {
+      "sha256": "f56fa178c70d3209d349235eb7eb16cc779525f0e0de877941e2db84a6650141",
+      "noisy": 0,
+      "clean_hard": 309,
+      "functions": 614
+    }
+  },
+  "legacy_adapters": {
+    "base": null,
+    "s42-A": "24790244e7f21d67ea3e40f1bf3775d80319c5dfc963c67a788c3116055ece5d",
+    "s42-B": "ea56309e4f266340343065be9eabe0c246a0300bbf1c405d109457e436b98347",
+    "s42-C": "059697440a8441573b7b4049c3ae643cf4027feb412a187ab074cb9ef75df584",
+    "s42-full25": "be7ac7b29194a2d1a56c66cda9bd9bc10ddbc22039cd48c1c5d07f010bf65ace",
+    "s43-A": "418a21a812ef5da3355951609fb8e13ceb82c7ba4e87adf0a759308cdb06d24e",
+    "s43-B": "1de87370e2f751bb443b64e703209b908a51573d6944f09b8559f93064ece680",
+    "s43-C": "a9a4dfcb6c6ce44c2702109534d598e323ae629fe2ea18a3f5c05174721821f2",
+    "s43-full25": "1443269a179ff6ec655bd6804a812207d26ba5d06ae143328826aa6f54bceb58",
+    "s44-A": "7e73d610e449df252195581ff044adc82458b815dce6d0ac9a9ed0ec76feda08",
+    "s44-B": "0fdea9c69ae1e988144b01969219de4b342a8d8bdce3d0695645de13f6ee5b81",
+    "s44-C": "1569eec39e014201e9342ccf259af2d423d10f2b1af3157f02960e1e29928961",
+    "s44-full25": "207d74c7fb4dc75d2de74f8431f30d60de55fa9cd2a5100c0c7f9228ce4050f5",
+    "s45-A": "5cc3945048176c92af7ef96f1f2f13700e01456475f6aa9093bff43ec7334a50",
+    "s45-B": "39abaec45b8dc3a7b2794fd0f744a2e84b8103f7781e94e73553da9398cf3ad0",
+    "s45-C": "082f8ecc64f4a7bf4cbe33c41a19bc87a035044b822f419913163195442eba34",
+    "s45-full25": "0f80ace5e8611dce5f2706a45b45eac025b510ffa25d2330c76a4d0e85fd72d8",
+    "s46-A": "de4c21bc3acc4b31ff2b932595577380c2082398e03245681ba20072d199fe97",
+    "s46-B": "88a56bab2f66d9944ea8a4b149df2058378ba528566e568e686a672d6f5182c7",
+    "s46-C": "7b5626ad06fc18653cdf516bbd006f22865226624f76a7066f81f13ffbd6f109",
+    "s46-full25": "1a1142851fddc442f9b26463c242e2412418476275d64961093a47c3e17c2a0a"
+  },
+  "training": "Unchanged from Rounds 2-3: Qwen3.5-2B LoRA r16, constant LR 1e-4 after 5 warmup steps, effective batch 16; checkpoint at the first step crossing the token budget",
+  "arms": {
+    "Af": "random after the filter, seeds 42-46",
+    "Cf": "field-separated S2L after the filter, seeds 42-46",
+    "N0/N12/H12": "noise dose, seeds 42-44, run only if budget allows: 1,000 clean random; 120 replaced by noisy references; the same 120 replaced by clean hard examples"
+  },
+  "endpoint": "Exact-call accuracy on the 2,076 requests of v2 and v3 combined; v3 alone reported separately",
+  "primary": {
+    "contrast": "Cf - A",
+    "test": "two-sided paired t test over seeds 42-46, df 4, alpha 0.05",
+    "equivalence": "TOST with margin +/-1 point at alpha 0.05, reported alongside"
+  },
+  "secondary": [
+    "Cf - C",
+    "Af - A",
+    "Cf - Af",
+    "Full25 - A on v3",
+    "share of predicted string argument values that appear verbatim in the request",
+    "accuracy on test requests whose reference is not noisy under the audit rule",
+    "dose: N12 - N0, H12 - N0, N12 - H12 (descriptive, 3 seeds)"
+  ],
+  "uncertainty": "Per-seed differences, 95% seed t intervals, and fixed-model request-group bootstrap intervals (10,000 draws, seed 260205)",
+  "interpretation": {
+    "Cf > A": "the loss filter turns trajectory selection into a gain on this data",
+    "Af ~ Cf, both > A": "the gain comes from filtering, not from trajectory clustering",
+    "Cf <= A and copy share unchanged": "the noise explanation is wrong or incomplete",
+    "N12 < N0 and H12 >= N0": "fabricated references, not difficulty, lower accuracy"
+  },
+  "limits": "Five seeds detect roughly a two-point difference; v2 has been opened before; noise rule is narrow"
+}
