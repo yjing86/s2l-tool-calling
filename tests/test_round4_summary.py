@@ -137,7 +137,7 @@ class AnalysisTests(unittest.TestCase):
             fixtures.enter_context(patch.object(study, "indexed", side_effect=lambda p:
                 refs[p.parent.name] if p.name == "test.jsonl" else range(1000)))
             fixtures.enter_context(patch.dict(sys.modules, {"select_round4": unittest.mock.Mock(
-                strict_noise=lambda row: False)}))
+                strict_noise=lambda row: row["group_id"].endswith("/0"))}))
 
             for seed in study.SEEDS:
                 for split, method in (("v2", "Cf"), ("v3", "Cf"), ("v3", "A")):
@@ -166,7 +166,10 @@ class AnalysisTests(unittest.TestCase):
                 missing_af.touch()
             controls = study.summarize(root, filter_controls=True)
             self.assertEqual(controls["status"], "FILTER-CONTROLS-ONLY")
-            self.assertEqual(set(controls["panels"]), {"combined"})
+            self.assertEqual(
+                {name: panel["n_requests"] for name, panel in controls["panels"].items()},
+                {"combined": 2076, "combined_clean": 1384, "fresh": 576, "fresh_clean": 384},
+            )
             self.assertEqual(set(controls["training"]), set(primary_tags))
             self.assertEqual(set(controls["subsets"]), set(primary_tags))
             expected_tags = {
@@ -184,15 +187,18 @@ class AnalysisTests(unittest.TestCase):
                 for method in methods:
                     add_batch("v3", f"s{seed}-{method}")
             add_batch("v3", "base")
-            combined = study.summarize(root)["panels"]["combined"]
-            for report in (primary, controls):
-                panel = report["panels"]["combined"]
-                for pair, stats in panel["contrasts"].items():
-                    expected = combined["contrasts"][pair].copy()
-                    del expected["copy_rate_difference_pp"]
-                    self.assertEqual(stats, expected)
-                for method, metrics in panel["methods"].items():
-                    self.assertEqual(metrics, {k: combined["methods"][method][k] for k in metrics})
+            full = study.summarize(root)["panels"]
+            baseline = full["combined"]
+            expected = baseline["contrasts"]["Cf-A"].copy()
+            del expected["copy_rate_difference_pp"]
+            primary_panel = primary["panels"]["combined"]
+            self.assertEqual(primary_panel["contrasts"]["Cf-A"], expected)
+            for method, metrics in primary_panel["methods"].items():
+                self.assertEqual(metrics, {k: baseline["methods"][method][k] for k in metrics})
+            for name, panel in controls["panels"].items():
+                self.assertEqual(panel["n_requests"], full[name]["n_requests"])
+                for key in ("methods", "contrasts"):
+                    self.assertEqual(panel[key], {i: full[name][key][i] for i in control_panel[key]})
 
     def test_checkpoint_requires_first_budget_crossing_and_frozen_weights(self):
         from evaluate_experiment import fingerprint

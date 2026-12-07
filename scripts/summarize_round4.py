@@ -3,7 +3,8 @@
 Requires the local Round 2/3 prediction archives and the Round 4 inputs, selection,
 and downloaded output. --primary-only audits the preregistered Cf versus A
 comparison once all five paired models have answered both complete test sets.
---filter-controls adds the Af versus A and Cf versus Af combined accuracy contrasts.
+--filter-controls reports accuracy and argument-copy rates for A, Af and Cf on
+the combined and fresh panels, including their registered clean subsets.
 Use --dose only when the optional nine fits finished.
 """
 
@@ -237,17 +238,16 @@ def analyze(models, groups, mask, pairs, *, accuracy_only=False):
 
 
 def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
-    # Import only for full replay. The selector also loads archived pool trajectories.
     check(sum((dose, primary_only, filter_controls)) <= 1, "Choose one Round 4 reporting scope")
-    accuracy_only = primary_only or filter_controls
+    limited_roster = primary_only or filter_controls
     fitted_methods = ("Cf",) if primary_only else PRIMARY_METHODS
-    if not accuracy_only:
+    if not primary_only:
         from select_round4 import strict_noise
 
     reg_file = PUBLIC / "round4-registration.json"
     reg = read(reg_file)
     r2 = read(PUBLIC / "round2-holdout.json")
-    r3 = None if accuracy_only else read(PUBLIC / "round3-results.json")
+    r3 = None if limited_roster else read(PUBLIC / "round3-results.json")
     old_freeze = OLD.parent / "freeze.json"
     check(
         fingerprint(old_freeze)
@@ -255,7 +255,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
         "Historical freeze mismatch",
     )
     old = read(old_freeze)
-    if accuracy_only:
+    if limited_roster:
         tags = (f"s{s}-{method}" for s in SEEDS for method in fitted_methods)
         composition = {tag: reg["subsets"][tag].copy() for tag in tags}
     else:
@@ -281,7 +281,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
         freezes["dose"] = fingerprint(run / "freeze-dose.json")
     weights = {tag: rec["adapter_sha256"] for tag, rec in new.items()}
     for tag, expected in reg["legacy_adapters"].items():
-        if accuracy_only and not tag.endswith("-A"):
+        if limited_roster and not tag.endswith("-A"):
             continue
         weights[tag] = {}
         if expected:
@@ -295,7 +295,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
                 f"Wrong archived adapter: {tag}",
             )
     methods = ["A", "B", "C", "full25", *PRIMARY_METHODS] + (list(DOSE_METHODS) if dose else [])
-    if accuracy_only:
+    if limited_roster:
         methods = ["A", *fitted_methods]
     raw, groups, clean, hashes, request_ids = {}, {}, {}, {}, {}
     for split, n in [("v2", 1500), ("v3", 576)]:
@@ -305,7 +305,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
         check(len(refs) == n, f"Incorrect {split} size")
         request_ids[split] = set(refs)
         groups[split] = [refs[k]["group_id"] for k in sorted(refs)]
-        if not accuracy_only:
+        if not primary_only:
             clean[split] = [not strict_noise(refs[k]) for k in sorted(refs)]
         frozen = dict(old, reserve_sha256=reg["test_sha256"][split])
         prompt_sha = (
@@ -314,7 +314,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
             else verify_preparation(run / "prompts-v3", frozen, refs)
         )
         raw[split] = {method: [] for method in methods}
-        for method in methods + (["base"] if split == "v3" and not accuracy_only else []):
+        for method in methods + (["base"] if split == "v3" and not limited_roster else []):
             seeds = DOSE_SEEDS if method in DOSE_METHODS else SEEDS
             for seed in [None] if method == "base" else seeds:
                 tag = "base" if seed is None else f"s{seed}-{method}"
@@ -335,7 +335,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
                 if archive:
                     check(sha == published_hash, f"Archived prediction hash differs: {tag}")
                 matrix = read_scores(
-                    folder, refs, frozen, prompt_sha, tag, weights[tag], accuracy_only=accuracy_only
+                    folder, refs, frozen, prompt_sha, tag, weights[tag], accuracy_only=primary_only
                 )
                 if archive:
                     check(
@@ -371,8 +371,10 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
         output.update(
             status="FILTER-CONTROLS-ONLY",
             secondary=(
-                "Combined Af-A and Cf-Af exact-call accuracy reported. All other secondary "
-                "outcomes are outside this report."
+                "For A, Af and Cf, report exact-call accuracy and the share of predicted string "
+                "arguments copied from the request on combined, fresh and their clean subsets. "
+                "Only combined/Cf-A exact-call accuracy is primary. Comparisons requiring other "
+                "models are outside this report."
             ),
         )
     else:
@@ -381,7 +383,7 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
     if dose:
         pairs += DOSE
     for name, splits in [("combined", ["v2", "v3"]), ("fresh", ["v3"])]:
-        if accuracy_only and name == "fresh":
+        if primary_only and name == "fresh":
             continue
         models = {
             m: [np.concatenate(parts) for parts in zip(*(raw[k][m] for k in splits))]
@@ -389,11 +391,11 @@ def summarize(run, dose=False, *, primary_only=False, filter_controls=False):
         }
         labels = sum((groups[k] for k in splits), [])
         masks = [("", np.ones(len(labels), dtype=bool))]
-        if not accuracy_only:
+        if not primary_only:
             masks.append(("_clean", np.array(sum((clean[k] for k in splits), []))))
         for suffix, mask in masks:
             output["panels"][name + suffix] = analyze(
-                models, labels, mask, pairs, accuracy_only=accuracy_only,
+                models, labels, mask, pairs, accuracy_only=primary_only,
             )
     return output
 
@@ -408,7 +410,7 @@ def main():
     )
     mode.add_argument(
         "--filter-controls", action="store_true",
-        help="Publish the complete combined Cf-A, Af-A and Cf-Af accuracy comparisons",
+        help="Report the registered A, Af and Cf accuracy and argument-copy comparisons",
     )
     mode.add_argument("--dose", action="store_true")
     args = parser.parse_args()
