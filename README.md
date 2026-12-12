@@ -69,7 +69,7 @@ We designed the selection audit after seeing the Round 2 results, and registered
 
 ## Project materials
 
-- [One-page summary (PDF)](deliverables/summary.pdf) · [Report (PDF)](deliverables/report.pdf) · [Slides (PDF)](deliverables/s2l_tool_calling_presentation.pdf) · [Slides (PowerPoint, with speaker notes)](deliverables/s2l_tool_calling_presentation.pptx)
+- [One-page summary (PDF)](deliverables/summary.pdf) · [Report (PDF, as submitted)](deliverables/report.pdf) · [Extended report with full appendix](deliverables/report-extended.pdf) · [Slides (PDF)](deliverables/s2l_tool_calling_presentation.pdf) · [Slides (PowerPoint, with speaker notes)](deliverables/s2l_tool_calling_presentation.pptx)
 - [Study guide in Chinese (中文学习手册)](docs/tutorial.md): the whole project from one example to the final conclusion, plus a rehearsal guide for the presentation.
 - [Detailed results](docs/results.md) · [Experiment log](docs/experiment-log.md)
 - [Round 4 preregistration](results/followup/round4-registration.json) · [Model and prediction checksums](results/followup/round4-input-checks.json) · [Code to reproduce the paired comparisons](scripts/summarize_round4.py)
